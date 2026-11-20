@@ -1,0 +1,46 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ingest-constitution
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: {{ .Chart.Name }}
+spec:
+  schedule: "0 0 31 2 *"   # impossible date (Feb 31) — never fires
+  suspend: true            # ignored, run manually: kubectl create job --from=cronjob/ingest-constitution ingest-run-1
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            app: {{ .Chart.Name }}
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: ingest
+              image: "{{ .Values.image.registry }}/{{ .Values.image.name }}:{{ .Values.image.tag }}"
+              imagePullPolicy: {{ .Values.image.pullPolicy }}
+              command: ["python", "-m", "src.jobs.ingest_rs_constitution"]
+              args: ["--file-name", "<file-name-1>", "<file-name-2>"] # change file names to wanted
+              resources:
+                requests:
+                  memory: "256Mi"
+                  cpu: "100m"
+                limits:
+                  memory: "512Mi"
+                  cpu: "500m"
+              envFrom:
+                - configMapRef:
+                    name: {{ .Chart.Name }}-config
+              env:
+                - name: GARAGE_SECRET_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ .Values.config.garageSecret }}
+                      key: secret_key
+                - name: GARAGE_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ .Values.config.garageSecret }}
+                      key: access_key

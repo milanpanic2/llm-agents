@@ -4,7 +4,7 @@ import urllib3
 from minio import Minio
 
 from src.config.settings import settings
-from src.garage.buckets import EXAMPLE_PUBLIC_BUCKET, IMAGE_TRANSCRIPTIONS_BUCKET
+from src.garage.buckets import EXAMPLE_PUBLIC_BUCKET, IMAGE_TRANSCRIPTIONS_BUCKET, INGESTIONS_BUCKET
 
 _PUBLIC_READ_BUCKET_POLICY = {
     "Version": "2012-10-17",
@@ -42,6 +42,9 @@ def init_garage_client() -> Minio:
 def init_buckets(garage_client: Minio):
     if not garage_client.bucket_exists(IMAGE_TRANSCRIPTIONS_BUCKET):
         garage_client.make_bucket(IMAGE_TRANSCRIPTIONS_BUCKET) # bucket
+
+    if not garage_client.bucket_exists(INGESTIONS_BUCKET):
+        garage_client.make_bucket(INGESTIONS_BUCKET)
 
     if not garage_client.bucket_exists(EXAMPLE_PUBLIC_BUCKET):
         garage_client.make_bucket(EXAMPLE_PUBLIC_BUCKET)

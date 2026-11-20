@@ -35,12 +35,20 @@ config:
   valkeyServicePort: "6379"
   garageEndpoint: "garage.garage.svc.cluster.local:3900"
   garageSecret: "garage-secret"
+  enableUtilsRouter: "true"
 
 database:
-  host: "postgresql"
+  host: "pgbouncer"   # "pgbouncer" (pooled) or "postgresql" (direct) — both ExternalNames exist
   port: "5432"
   name: "llm-agents"
   secretName: "cluster-secret"
+  owner: "cluster_user"
+  # CNPG cluster this database lives on (namespace must match the cluster)
+  clusterName: "postgresql"
+  clusterNamespace: "databases"
+  # Manage the database + pgvector extension declaratively via the CNPG operator
+  manage: true
+  vectorExtension: true
 
 resources:
   requests:

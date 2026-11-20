@@ -13,7 +13,7 @@ from starlette.requests import Request
 from src.clients.crw_client import CrwClient
 from src.config.settings import settings
 from src.config.telemetry import init_telemetry
-from src.database.connection import init_db, sync_engine
+from src.database.connection import async_engine, init_db
 from src.errors import AppError
 from src.garage.garage_client import init_garage_client
 from src.routes import router
@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("FastAPI started successfully. Starting init work...")
-    init_db()
+    await init_db()
 
     async with AsyncExitStack() as stack:
         loop = asyncio.get_running_loop()
@@ -84,7 +84,7 @@ app = FastAPI(
 )
 
 
-init_telemetry(app, sync_engine)
+init_telemetry(app, async_engine.sync_engine)
 
 
 app.include_router(router)

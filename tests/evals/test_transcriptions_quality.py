@@ -49,6 +49,7 @@ def test_transcriptions_output_text_punctuation_quality(key):
     assert recall > 95
     assert precision > 95
 
+
 def _normalize(s: str) -> str:
      # collapse blank lines, trim trailing whitespace per line
     return "\n".join(line.rstrip() for line in s.splitlines() if line.strip())

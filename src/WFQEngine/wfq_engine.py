@@ -53,8 +53,9 @@ class WFQEngine:
         WFQTask model; this just materializes it (idempotent)."""
 
         logger.info("creating table=%s", self.table_name)
-        async with async_engine.begin() as conn:
+        async with async_engine.connect() as conn:
             await conn.run_sync(Base.metadata.create_all)
+            await conn.commit()
 
 
     @asynccontextmanager

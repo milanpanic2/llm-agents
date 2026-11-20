@@ -1,0 +1,22 @@
+{{- if .Values.database.manage }}
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: {{ .Chart.Name }}-db
+  namespace: {{ .Values.database.clusterNamespace }}
+  labels:
+    app: {{ .Chart.Name }}
+  annotations:
+    # create the database before the app Deployment so it isn't racing an empty DB
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  name: {{ .Values.database.name }}
+  owner: {{ .Values.database.owner }}
+  cluster:
+    name: {{ .Values.database.clusterName }}
+  {{- if .Values.database.vectorExtension }}
+  extensions:
+    - name: vector
+      ensure: present
+  {{- end }}
+{{- end }}

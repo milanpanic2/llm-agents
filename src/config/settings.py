@@ -9,7 +9,8 @@ class Settings(BaseSettings):
     debug: bool = True
     max_licq_concurrent_transcriptions: int = 1
     max_fifo_concurrent_transcriptions: int = 1
-    postgresql_host: str = "postgresql"
+    postgresql_host: str = "postgresql"   # direct to primary
+    pgbouncer_host: str = "pgbouncer"     # pooled via PgBouncer
     postgresql_port: str = "5432"
     postgresql_db_name: str = "llm-agents"
     postgresql_user: str = "cluster_user"
@@ -38,12 +39,19 @@ class Settings(BaseSettings):
     garage_endpoint: str = "garage.garage.svc.cluster.local:3900"
     garage_secret_key: str = "secretKey"
     garage_access_key: str = "accessKey"
+    
+    enable_utils_router: bool = False
 
 
     @property
-    def database_url(self) -> str:
-        return (f"{self.postgresql_user}:{self.postgresql_password}@{self.postgresql_host}:{self.postgresql_port}/"
-                f"{self.postgresql_db_name}")
+    def postgresql_url(self) -> str:   # direct to primary — sync driver
+        return (f"postgresql://{self.postgresql_user}:{self.postgresql_password}@"
+                f"{self.postgresql_host}:{self.postgresql_port}/{self.postgresql_db_name}")
+
+    @property
+    def pgbouncer_url(self) -> str:    # pooled via PgBouncer — async driver
+        return (f"postgresql+asyncpg://{self.postgresql_user}:{self.postgresql_password}@"
+                f"{self.pgbouncer_host}:{self.postgresql_port}/{self.postgresql_db_name}")
 
     @property
     def valkey_url(self) -> str:
