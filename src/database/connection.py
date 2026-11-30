@@ -11,7 +11,7 @@ async_engine = create_async_engine(
     echo=False,
 )
 
-AsyncSessionLocal = async_sessionmaker(
+async_session_factory = async_sessionmaker(
     bind=async_engine,
     class_=AsyncSession,
     expire_on_commit=False,
@@ -24,5 +24,5 @@ async def init_db():
 
 
 async def get_db():
-    async with AsyncSessionLocal() as session:
+    async with async_session_factory() as session:
         yield session

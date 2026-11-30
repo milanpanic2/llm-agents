@@ -18,19 +18,27 @@ from urllib3 import BaseHTTPResponse
 
 from src.agents.transcriptions_agents import convert_to_text
 from src.config.settings import settings
+from src.database.connection import async_session_factory
 from src.errors import AppError, BadRequestError, NotFoundError
 from src.garage.buckets import IMAGE_TRANSCRIPTIONS_BUCKET
 from src.services.zip_image_ingestion import images_from_zip
-from src.WFQEngine import wfq_queries
-from src.WFQEngine.wfq_engine import FailureReasons, TaskContextProgress, WFQEngine
-from src.WFQEngine.wfq_models import WFQTask, WFQTaskStatus
-from src.WFQEngine.wfq_queue_facade import WFQTaskQueue
+from src.WFQEngine import (
+    WFQ_FIFO_CLAIM,
+    WFQ_LONGEST_IDLE_CLAIM,
+    FailureReasons,
+    TaskContextProgress,
+    WFQEngine,
+    WFQTask,
+    WFQTaskStatus,
+    WFQTaskStore,
+)
 
 _WFQ_TRANSCRIPTION_TASKS_TABLE_NAME = "transcription_tasks"
 
 _CHUNK_SIZE = 2 * 1024 * 1024
 
-transcription_queue = WFQTaskQueue(_WFQ_TRANSCRIPTION_TASKS_TABLE_NAME)
+
+transcription_queue = WFQTaskStore(_WFQ_TRANSCRIPTION_TASKS_TABLE_NAME)
 
 logger = logging.getLogger(__name__)
 
@@ -43,6 +51,7 @@ class TranscriptionResult(BaseModel):
     failed: int = 0
     failure_reasons: list[FailureReasons] = []
     download_link: str = ""
+    is_finished: bool
 
 
 class TranscriptionTaskData(BaseModel):
@@ -87,6 +96,7 @@ async def queue_images_for_transcript(uploads: Iterable[UploadFile],
                                                                file_path=f"{context_id}/{object_name}").model_dump()))
 
     await transcription_queue.add_tasks_bulk(session, wfq_tasks, user_id)
+    await session.commit()
     logger.info("queued context_id=%s tasks=%d", context_id, len(wfq_tasks))
 
     return context_id
@@ -142,24 +152,16 @@ async def transcription_worker_handler_func(wfq_task_data: WFQTask,
                                                          content_type="text/plain; charset=utf-8")
 
 
-async def transcription_worker_completion_func(wfq_task_data: WFQTask, garage_client: Minio):
-    """Handler function called from workers dedicated to run after the last task of given transcriptions job
-    has been completed used to tie all the transcriptions in one file the user can later download."""
-    logger.info("context complete, merging transcripts context_id=%s", wfq_task_data.context_id)
-    await asyncio.to_thread(_merge_and_upload_transcripts, wfq_task_data.context_id, garage_client)
-
-
 async def init_transcription_engines(garage_client: Minio, model: Model) -> list[tuple[WFQEngine, int]]:
     """Assemble the WFQ engines that process transcription work, each paired with its worker count,
     and ensure their task table exists. Both run over the same table with the same handler; they
     differ only in claim strategy: LICQ (longest-idle-context, fair across users) and FIFO (oldest-first)."""
     handler = partial(transcription_worker_handler_func, model=model, garage_client=garage_client)
-    completion = partial(transcription_worker_completion_func, garage_client=garage_client)
 
-    licq = WFQEngine(_WFQ_TRANSCRIPTION_TASKS_TABLE_NAME, wfq_queries.WFQ_LONGEST_IDLE_CLAIM,
-                     handler_func=handler, completion_func=completion)
-    fifo = WFQEngine(_WFQ_TRANSCRIPTION_TASKS_TABLE_NAME, wfq_queries.WFQ_FIFO_CLAIM,
-                     handler_func=handler, completion_func=completion)
+    licq = WFQEngine(async_session_factory, _WFQ_TRANSCRIPTION_TASKS_TABLE_NAME, WFQ_LONGEST_IDLE_CLAIM,
+                     handler, metrics_enabled=True)
+    fifo = WFQEngine(async_session_factory, _WFQ_TRANSCRIPTION_TASKS_TABLE_NAME, WFQ_FIFO_CLAIM,
+                     handler, metrics_enabled=True)
 
     # both engines share one table; materialize it once
     await licq.create_table()
@@ -170,31 +172,6 @@ async def init_transcription_engines(garage_client: Minio, model: Model) -> list
     ]
 
 
-def _merge_and_upload_transcripts(context_id: str, garage_client: Minio):
-    workdir = tempfile.mkdtemp()
-    file_path = f"{workdir}/output.txt"
-    objects = garage_client.list_objects(IMAGE_TRANSCRIPTIONS_BUCKET, prefix=f"{context_id}/outputs/")
-    try:
-        with open(file_path, "ab") as f:
-            for obj in objects:
-                if obj.object_name is None:
-                    continue # invariant
-                obj_to_write = garage_client.get_object(IMAGE_TRANSCRIPTIONS_BUCKET, obj.object_name)
-                try:
-                    f.write(obj_to_write.read())
-                finally:
-                    obj_to_write.close()
-                    obj_to_write.release_conn()
-
-        garage_client.fput_object(IMAGE_TRANSCRIPTIONS_BUCKET,
-                                  f"{context_id}/output.txt",
-                                  file_path,
-                                  content_type="text/plain; charset=utf-8")
-        logger.info("merged transcripts uploaded context_id=%s", context_id)
-    finally:
-        shutil.rmtree(workdir, ignore_errors=True)
-
-
 async def _clean_context_data(context_id: str, bucket: str, garage_client: Minio):
     logger.info("cleaning context data context_id=%s bucket=%s", context_id, bucket)
     objects = await asyncio.to_thread(
@@ -202,24 +179,22 @@ async def _clean_context_data(context_id: str, bucket: str, garage_client: Minio
     )
     await asyncio.to_thread(
         lambda: list(garage_client.remove_objects(
-            bucket, (DeleteObject(obj.object_name) for obj in objects if obj.object_name is not None)
-        ))
-    )
+            bucket, (DeleteObject(obj.object_name) for obj in objects if obj.object_name is not None))))
 
 
 async def get_results(context_id: str,
                       session: AsyncSession,
+                      garage_client: Minio,
                       user_id: str)-> TranscriptionResult:
-    await _validate_context_creator(session, context_id, user_id)
-
-    progress = await _get_transcriptions_progress(context_id, session)
+    progress = await get_transcriptions_progress(context_id, session)
+    validate_context_creator(progress.created_by, user_id)
 
     failure_reasons = []
     if progress.failed > 0:
         failure_reasons = await transcription_queue.get_failure_reasons(session, context_id)
 
-    finished = await transcription_queue.check_if_context_finished(progress)
-    if finished:
+    if progress.is_finished:
+        await asyncio.to_thread(_finalize_transcription_result, context_id, garage_client)
         return TranscriptionResult(context_id=context_id,
                                    status=WFQTaskStatus.DONE,
                                    total=progress.total,
@@ -227,7 +202,8 @@ async def get_results(context_id: str,
                                    failed=progress.failed,
                                    download_link=f"{settings.public_base_url}/llm-agents/v1/transcription-agent/"
                                                  f"{context_id}/download",
-                                   failure_reasons=failure_reasons)
+                                   failure_reasons=failure_reasons,
+                                   is_finished=progress.is_finished)
 
     return TranscriptionResult(context_id=context_id,
                                status=WFQTaskStatus.RUNNING if
@@ -238,41 +214,93 @@ async def get_results(context_id: str,
                                done=progress.done,
                                failed=progress.failed,
                                download_link="",
-                               failure_reasons=failure_reasons)
+                               failure_reasons=failure_reasons,
+                               is_finished=progress.is_finished)
 
 
-async def download_transcriptions_file(session: AsyncSession,
-                                       context_id: str,
-                                       garage_client: Minio,
-                                       user_id: str) -> BaseHTTPResponse:
-    await _validate_context_creator(session, context_id, user_id)
+def _finalize_transcription_result(context_id: str, garage_client: Minio):
+    """Produce the single downloadable result by merging every per-image output into output.txt."""
+    try:
+        garage_client.stat_object(IMAGE_TRANSCRIPTIONS_BUCKET, get_output_object_name(context_id))
+        return
+    except S3Error:
+        pass
+
+    workdir = tempfile.mkdtemp()
+    file_path = f"{workdir}/output.txt"
+    objects = garage_client.list_objects(IMAGE_TRANSCRIPTIONS_BUCKET, prefix=f"{context_id}/outputs/")
+    try:
+        with open(file_path, "ab") as f:
+            for obj in objects:
+                if not obj:
+                    raise AppError("TS-11", "Unexpected error in getting transcriptions output. Contact support.")
+                if obj.object_name is None:
+                    continue  # invariant
+                obj_to_write = garage_client.get_object(IMAGE_TRANSCRIPTIONS_BUCKET, obj.object_name)
+                try:
+                    f.write(obj_to_write.read())
+                finally:
+                    obj_to_write.close()
+                    obj_to_write.release_conn()
+
+        garage_client.fput_object(
+            IMAGE_TRANSCRIPTIONS_BUCKET,
+            get_output_object_name(context_id),
+            file_path,
+            content_type="text/plain; charset=utf-8",
+        )
+        logger.info("merged transcripts uploaded context_id=%s", context_id)
+    finally:
+        shutil.rmtree(workdir, ignore_errors=True)
+
+
+async def get_transcriptions_result(session: AsyncSession, context_id: str, garage_client: Minio,
+                                    user_id: str)-> BaseHTTPResponse:
+    transcription_result = await get_results(context_id, session, garage_client, user_id)
+
+    if not transcription_result.is_finished:
+        raise BadRequestError("TS-10", "Cannot get result from unfinished context.")
+
     try:
         file_object: BaseHTTPResponse = await asyncio.to_thread(
-            garage_client.get_object, IMAGE_TRANSCRIPTIONS_BUCKET, f"{context_id}/output.txt")
+            garage_client.get_object, IMAGE_TRANSCRIPTIONS_BUCKET,
+            get_output_object_name(context_id))
     except S3Error as exc:
         raise NotFoundError("TS-08", "Transcription not found") from exc
 
     return file_object
 
 
-async def retry_failed_transcriptions(session: AsyncSession, context_id: str, user_id: str):
-    await _validate_context_creator(session, context_id, user_id)
-    progress = await transcription_queue.get_progress(session, context_id)
-    finished = await transcription_queue.check_if_context_finished(progress)
-    if finished and progress.failed > 0:
+async def retry_failed_transcriptions(session: AsyncSession, context_id: str, garage_client: Minio, user_id: str):
+    progress = await get_transcriptions_progress(context_id, session)
+    validate_context_creator(progress.created_by, user_id)
+
+    if progress.is_finished and progress.failed > 0:
+        # drop the stale merged output so the next finished poll re-merges the retried results
+        await asyncio.to_thread(
+            garage_client.remove_object, IMAGE_TRANSCRIPTIONS_BUCKET, get_output_object_name(context_id))
         await transcription_queue.retry_all_failed_tasks(session, context_id)
+        await session.commit()
     else:
         raise BadRequestError("TS-05", f"Context is not in a retriable state. Progress: {progress}")
 
 
-async def _validate_context_creator(session: AsyncSession, context_id: str, user_id: str):
-    context_created_by = await transcription_queue.get_context_created_by(session, context_id)
+def validate_context_creator(context_created_by: str, user_id: str):
     if context_created_by is None or user_id != context_created_by:
         raise BadRequestError("TS-07", "Cannot access context if you are not the creator")
 
 
-async def _get_transcriptions_progress(context_id: str, session: AsyncSession) -> TaskContextProgress:
+async def get_transcriptions_progress(context_id: str, session: AsyncSession) -> TaskContextProgress:
     progress = await transcription_queue.get_progress(session, context_id)
+
     if progress.total == 0:
         raise BadRequestError("TS-04", f"Data not found for context_id: {context_id}")
     return progress
+
+
+def get_output_object_name(context_id: str) -> str:
+    return f"{context_id}/output.txt"
+
+
+def get_transcription_outputs_dir(context_id: str) -> str:
+    return f"{context_id}/outputs/"

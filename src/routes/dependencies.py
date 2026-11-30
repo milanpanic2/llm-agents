@@ -12,7 +12,7 @@ from src.database.connection import get_db
 bearer_scheme = HTTPBearer()
 
 
-async def get_user_id(credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme)) -> str:
+async def get_user_id(credentials: Annotated[HTTPAuthorizationCredentials, Depends(bearer_scheme)]) -> str:
     try:
         payload = jwt.decode(credentials.credentials, settings.jwt_secret, algorithms=[settings.jwt_algorithm])
     except jwt.ExpiredSignatureError:

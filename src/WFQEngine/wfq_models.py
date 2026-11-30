@@ -2,6 +2,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
+from pydantic import BaseModel
 from sqlalchemy import CheckConstraint, DateTime, Index, String, Text, func, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -16,6 +17,22 @@ class WFQTaskStatus(StrEnum):
     FAILED = "failed"
 
 
+class TaskContextProgress(BaseModel):
+    created_by: str
+    total: int
+    done: int
+    failed: int
+
+    @property
+    def is_finished(self) -> bool:
+        return self.done + self.failed == self.total
+
+
+class FailureReasons(BaseModel):
+    id: str
+    failure_reason: str
+
+
 _STATUS_VALUES = ", ".join(f"'{s.value}'" for s in WFQTaskStatus)
 
 
@@ -27,11 +44,9 @@ class WFQTask(Base):
     __table_args__ = (
         CheckConstraint(f"status IN ({_STATUS_VALUES})", name="status_check"),
         Index("transcription_tasks_ctx_started_idx", "context_id", "started_at"),
-        Index("transcription_tasks_pending_idx", "created_at",
-              postgresql_where=text("status = 'pending'")),
-        Index("transcription_tasks_running_idx", "started_at",
-              postgresql_where=text("status = 'running'")),
-
+        Index("transcription_tasks_pending_idx", "created_at", postgresql_where=text("status = 'pending'")),
+        Index("transcription_tasks_running_idx", "started_at", postgresql_where=text("status = 'running'")),
+        Index("transcription_tasks_ctx_created_by", "context_id", "created_by"),
     )
 
     id: Mapped[str] = mapped_column(Text, primary_key=True, server_default=text("gen_random_uuid()::text"))

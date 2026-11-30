@@ -238,7 +238,7 @@ It is done in ~3 minutes, each image taking ~6-7 seconds.
 |:--------------------------------------------------------------------|:----------------------------------------:|-----------------------------------------------:|
 | POST: /llm-agents/v1/transcription-agent/transcribe/zip             | submit zip file for image transcriptions | ZIP-01, ZIP-02, ZIP-03, ZIP-04, ZIP-05, ZIP-06 |
 | GET: /llm-agents/v1/transcription-agent/{context_id}                |   get progress of the submitted images   |                                          TS-04 |
-| GET: /llm-agents/v1/transcription-agent/{context_id}/download       |    download transcribed file if ready    |                                   TS-07, TS-08 |
+| GET: /llm-agents/v1/transcription-agent/{context_id}/download       |    download transcribed file if ready    |              TS-07, TS-08, TS-09, TS-10, TS-11 |
 | PATCH: /llm-agents/v1/transcription-agent/{context_id}/retry_failed | retry failed for context if failed tasks |                                          TS-05 |
 
 
