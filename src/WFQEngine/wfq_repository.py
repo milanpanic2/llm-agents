@@ -82,13 +82,8 @@ class WFQRepository:
                      SET status = :status, failure_reason = :failure_reason, finished_at = now()
                      WHERE context_id = :context_id AND id = :task_id"""),
             {"context_id": context_id, "task_id": task_id, "status": status, "failure_reason": failure_reason})
-        counts = (await session.execute(
-            text(f"""SELECT count(*)                                AS total,
-                            count(*) FILTER (WHERE status = 'done')   AS done,
-                            count(*) FILTER (WHERE status = 'failed') AS failed
-                     FROM {self.table_name} WHERE context_id = :context_id"""),
-            {"context_id": context_id})).mappings().one()
-        return TaskContextProgress(**counts)
+        counts = await self.get_progress(session, context_id)
+        return counts
 
     async def fail_whole_context(self, session: AsyncSession, context_id: str, failure_reason: str) -> None:
         """Helper function used to set all taskiq' statuses to 'failed' for a given context_id"""
