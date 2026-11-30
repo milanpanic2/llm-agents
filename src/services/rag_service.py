@@ -18,7 +18,7 @@ async def create_rag(file_object: BaseHTTPResponse):
 async def chunk_file(file_object: BaseHTTPResponse) -> AsyncIterator[str]:
     try:
         file_text = await asyncio.to_thread(file_object.read)
-        
+        print(file_text)
         yield "" # TODO: finish
     finally:
         file_object.close()
