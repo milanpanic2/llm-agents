@@ -22,7 +22,7 @@ config:
   appPort: "8000"
   debug: "false"
   environment: "default"
-  maxLicqConcurrentTranscriptions: 2
+  maxLicqConcurrentTranscriptions: 1
   maxFifoConcurrentTranscriptions: 1
   jwtAlgorithm: "HS256"
   jwtExpirationMinutes: "1440"
