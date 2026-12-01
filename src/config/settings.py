@@ -27,8 +27,8 @@ class Settings(BaseSettings):
     # rediss://default:<password>@<XXXXXX>.stackhero-network.com:<PORT_TLS>
 
     # local llama-server (OpenAI-compatible)
-    llm_base_url: str = "http://localhost:8090/v1"
-    llm_model: str = "./Qwen3.6-35B-A3B-UD-IQ4_NL.gguf"
+    llm_base_url: str = "http://localhost:18020/v1"
+    llm_model: str = "qwen3.8-27b"
     llm_api_key: str = "local"
 
     transcription_image_max_dim: int = 1536

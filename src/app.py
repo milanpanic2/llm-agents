@@ -65,7 +65,9 @@ async def lifespan(app: FastAPI):
             settings=OpenAIChatModelSettings(
                 max_tokens=600,
                 temperature=0.0,
-                extra_body={"chat_template_kwargs": {"enable_thinking": False}},
+                extra_body={
+                    "chat_template_kwargs": {"enable_thinking": False},
+                },
             )
         )
 
