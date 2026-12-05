@@ -14,7 +14,14 @@ COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
 WORKDIR /app
 COPY pyproject.toml uv.lock main.py ./
 # COPY alembic.ini ./
-RUN uv sync --no-dev --no-install-project
+# git is needed only at build time: uv shells out to it to clone the pgfairq
+# dependency. Install and remove it in one layer so it isn't left in the image.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git \
+    && uv sync --no-dev --no-install-project \
+    && apt-get purge -y git \
+    && apt-get autoremove -y \
+    && rm -rf /var/lib/apt/lists/*
 # COPY db_migrations/ db_migrations/
 COPY src/ src/
 
