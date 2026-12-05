@@ -27,6 +27,7 @@ async def create_rag(
 
 
 def chunk_file(file_object: BaseHTTPResponse) -> list[str]:
+    
     return []
 
 

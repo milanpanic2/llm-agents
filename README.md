@@ -15,7 +15,7 @@ Garage S3 and llama-server, preferably running on Kubernetes.
 
 **Highlights**
 - [Fair task queue on PostgreSQL](#why-postgresql): `SKIP LOCKED` + per-user [longest idle scheduling](#licq-and-fifo-workers), no extra broker
-- [Exactly-once completion](#exactly-once-completion) across concurrent workers via advisory locks
+- [Lazy result merge](#lazy-result-merge): per-image outputs stitched into one file on the first finished read, idempotent so re-reads and retries are safe
 - [Measured](#performance): 70 handwritten pages in ~3 min on one GPU, ~150–350 MiB per pod
 
 
@@ -25,12 +25,12 @@ Garage S3 and llama-server, preferably running on Kubernetes.
 flowchart TB
     user([User])
 
-    subgraph pod["llm-agents pod · FastAPI process · WFQ Engine workers"]
+    subgraph pod["llm-agents pod · FastAPI process · PgFairQ workers"]
         direction LR
         api["API<br/>auth, zip validation, queuing, results"]
-        wfq["WFQ Engine<br/>LICQ + FIFO workers"]
-        ts["Transcription Service<br/>handler + completion"]
-        wfq -->|"runs per task"| ts
+        pfq["PgFairQ<br/>LICQ + FIFO workers"]
+        ts["Transcription Service<br/>handler + merge on read"]
+        pfq -->|"runs per task"| ts
     end
 
     psql[("PostgreSQL<br/>task queue")]
@@ -40,18 +40,17 @@ flowchart TB
     user -->|"HTTPS + JWT"| api
     api -->|"queue tasks,<br/>read progress"| psql
     api -->|"upload images,<br/>stream output.txt"| garage
-    wfq -->|"claim tasks,<br/>update status"| psql
+    pfq -->|"claim tasks,<br/>update status"| psql
     ts -->|"read image,<br/>write text, merge"| garage
     ts -->|"transcribe image"| llm
 ```
 
-The WFQ Engine is generic: it's constructed on app startup (or
-as can be run as separate deployment), receives the transcription logic as
-callback arguments (handler_func, completion_func),
-and sql claim query as parameter so it can run wider range
-of tasks in wide ordering range. See the
-[WFQ Engine README](./src/WFQEngine/README.md)
-for WFQ Engine construction.
+PgFairQ is generic: it's constructed on app startup (or
+can be run as a separate deployment), receives the transcription logic as
+a handler_func callback and the sql claim query as a parameter, so it can run a
+wider range of tasks in a wide ordering range. See the
+[PgFairQ README](https://github.com/milanpanic2/pgfairq)
+for PgFairQ construction.
 
 
 ### Main workflows
@@ -84,28 +83,22 @@ sequenceDiagram
 #### Processing
 ```mermaid
 sequenceDiagram
-    participant WFQ as WFQ Engine
+    participant PFQ as PgFairQ
     participant DB as PostgreSQL
     participant T as Transcription Service
     participant Garage as Garage S3
     participant LLM as llama-server (Qwen3.6 vision)
 
     loop every worker, until cancelled
-        WFQ->>DB: claim next task (LICQ or FIFO)
-        WFQ->>+T: handler_func(task)
+        PFQ->>DB: claim next task (LICQ or FIFO)
+        PFQ->>+T: handler_func(task)
         T->>Garage: read image
         T->>LLM: transcribe image
         LLM-->>T: text
         T->>Garage: write outputs/{0000_name}.txt
-        T-->>-WFQ: ok / raises
-        WFQ->>DB: mark done or failed, count context progress
-        alt last task in context
-            WFQ->>+T: completion_func(task)
-            T->>Garage: merge outputs/* into output.txt
-            T-->>-WFQ: ok
-        else more pending tasks in context
-            Note over WFQ: continue loop
-        end
+        T-->>-PFQ: ok / raises
+        PFQ->>DB: mark done or failed, count context progress
+        Note over PFQ: continue loop - no completion step,<br/>outputs are merged later on the first finished read
     end
 ```
 
@@ -118,7 +111,6 @@ stateDiagram-v2
     running --> failed: handler_func failed
     failed --> pending: retry failed
     done --> [*]
-    done --> failed: completion_func failed
     failed --> [*]
     note left of running
         stale > time interval in min (worker died, or restarted)
@@ -163,7 +155,7 @@ for result, and the ordering is FIFO.
    `ORDER BY`.
 
 
-#### Why WFQ Engine with LICQ and FIFO workers
+#### Why PgFairQ with LICQ and FIFO workers
 
 For agentic LLM work throughput and reliability are
 the main concerns, instead of request latency. Constrained llm resources
@@ -172,8 +164,8 @@ those cases, basic FIFO ordering does not cut it. e.g. users
 with small number of images are waiting for a user with big number
 of images to finish in order for their work to start.
 
-WFQ Engine provides a type that when given 3 params: handler
-function, completion function and task claim query, makes it easy
+PgFairQ provides a type that, given 2 params: a handler
+function and a task claim query, makes it easy
 to do any kind of task processing, and in any order desired.
 
 ##### LICQ and FIFO workers
@@ -189,21 +181,19 @@ the context whose most recent started_at is the oldest, meaning
 the context that was idle the longest compared to other contexts,
 or is NULL, meaning never worked on this context's tasks.
 
-##### Exactly-once completion
+##### Lazy result merge
 
-When two workers finish the last two tasks of a context at the same moment, each one
-updates its task and counts the context's progress. Without coordination, both can see
-"all tasks finished" and run `completion_func` twice — or neither sees it (each counts
-before the other commits) and the merge never runs.
+Workers only ever write one per-image output; there is no completion step running inside
+the worker loop. The single downloadable `output.txt` is produced lazily, the first time a
+caller fetches results for a finished context (`get_results` →
+`_finalize_transcription_result`), by stitching every `outputs/*` object into one file.
 
-The fix is mutual exclusion per context: every worker takes a PostgreSQL advisory lock
-on the `context_id` before updating and counting, all in one transaction:
-
-`SELECT pg_advisory_xact_lock(hashtext(:context_id))`
-
-Workers finishing tasks of the same context take turns, so exactly one of them sees the
-final count and calls `completion_func`. (This relies on READ COMMITTED: the count runs
-after the lock is acquired, so it sees every update committed while waiting.)
+Doing the merge on read sidesteps the concurrency problem a worker-side completion callback
+had: when two workers finish the last tasks of a context at the same moment, both (or
+neither) could see "all tasks finished" and trigger the merge. On read a single reader does
+it, and it is made idempotent with a cheap existence check — if `output.txt` already exists
+the merge is skipped and returns immediately. Retrying a failed context drops the stale
+`output.txt`, so the next finished read re-merges with the corrected results.
 
 ##### Stale tasks reclaim
 
@@ -244,5 +234,4 @@ It is done in ~3 minutes, each image taking ~6-7 seconds.
 
 ### Future work
 rate limiting / quotas, Stripe, presigned garage downloads,
-alembic migrations, a retention job,
-tests, completion_func failure to not fail all tasks.
+alembic migrations, a retention job, tests.
