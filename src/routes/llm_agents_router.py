@@ -5,6 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, File, UploadFile, status
 from starlette.responses import StreamingResponse
 
+from src.clients.embedder_client import EmbedderClient
 from src.routes.dependencies import DbDep, GarageDep, UserDep
 from src.schemas.queue_transcriptions_response import QueuedTranscriptionsResponse
 from src.services import rag_service, transcriptions_service
@@ -99,5 +100,6 @@ async def create_rag_from_transcription(context_id: str,
     #   - create BM25 search records
     transcriptions_result = await transcriptions_service.get_transcriptions_result(db_session, context_id,
                                                                                    garage_client, user_id)
-    await rag_service.create_rag(transcriptions_result, db_session, )
+    await rag_service.create_rag(transcriptions_result, context_id, user_id, db_session, EmbedderClient(),
+                                 transcriptions_service.TRANSCRIPTION_RAG_TABLE_NAME)
     return None

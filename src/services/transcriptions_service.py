@@ -33,6 +33,7 @@ from src.garage.async_garage_store import AsyncGarageStore, GarageStoreError, Ob
 from src.garage.garage_client import IMAGE_TRANSCRIPTIONS_BUCKET
 from src.services.zip_image_ingestion import images_from_zip
 
+TRANSCRIPTION_RAG_TABLE_NAME = "rag_transcriptions"
 _TRANSCRIPTION_TASKS_TABLE_NAME = "transcription_tasks"
 
 _CHUNK_SIZE = 2 * 1024 * 1024
