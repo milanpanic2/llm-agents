@@ -2,7 +2,8 @@ import httpx
 from pydantic import BaseModel
 
 from src.config.errors import AppError
-from src.config.settings import settings
+
+# from src.config.settings import settings
 
 
 class EmbeddingData(BaseModel):
