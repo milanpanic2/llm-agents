@@ -3,11 +3,11 @@ from typing import Annotated
 import jwt
 from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from minio import Minio
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.config.settings import settings
 from src.database.connection import get_db
+from src.garage.async_garage_store import AsyncGarageStore
 
 bearer_scheme = HTTPBearer()
 
@@ -22,10 +22,10 @@ async def get_user_id(credentials: Annotated[HTTPAuthorizationCredentials, Depen
     return payload["sub"]
 
 
-async def get_garage_client(request: Request) -> Minio:
-    return request.app.state.garage_client
+async def get_garage_client(request: Request) -> AsyncGarageStore:
+    return request.app.state.async_garage_store
 
 
 DbDep = Annotated[AsyncSession, Depends(get_db)]
-GarageDep = Annotated[Minio, Depends(get_garage_client)]
+GarageDep = Annotated[AsyncGarageStore, Depends(get_garage_client)]
 UserDep = Annotated[str, Depends(get_user_id)]

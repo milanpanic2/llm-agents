@@ -10,7 +10,7 @@ from zipfile import ZipFile
 from fastapi import UploadFile
 from PIL import Image
 
-from src.errors import BadRequestError
+from src.config.errors import BadRequestError
 
 logger = logging.getLogger(__name__)
 

@@ -4,8 +4,8 @@ import logging
 import httpx
 from pydantic import BaseModel, ValidationError
 
+from src.config.errors import AppError, BadRequestError
 from src.config.settings import settings
-from src.errors import AppError, BadRequestError
 
 logger = logging.getLogger(__name__)
 

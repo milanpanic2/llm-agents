@@ -1,10 +1,10 @@
 import json
 
-import urllib3
-from minio import Minio
+from src.garage.async_garage_store import AsyncGarageStore
 
-from src.config.settings import settings
-from src.garage.buckets import EXAMPLE_PUBLIC_BUCKET, IMAGE_TRANSCRIPTIONS_BUCKET, INGESTIONS_BUCKET
+IMAGE_TRANSCRIPTIONS_BUCKET = "image-transcriptions-bucket"
+INGESTIONS_BUCKET = "ingestions-bucket"
+EXAMPLE_PUBLIC_BUCKET = "example-public-bucket"
 
 _PUBLIC_READ_BUCKET_POLICY = {
     "Version": "2012-10-17",
@@ -18,35 +18,10 @@ _PUBLIC_READ_BUCKET_POLICY = {
     ],
 }
 
-
-def init_garage_client() -> Minio:
-    pool_maxsize = settings.max_licq_concurrent_transcriptions * 2 + 8
-
-    http_client = urllib3.PoolManager(
-        maxsize=pool_maxsize,
-        block=True,  # wait for a free connection instead of opening+discarding one
-        timeout=urllib3.Timeout(connect=5.0, read=10.0),
-        retries=urllib3.Retry(total=2, backoff_factor=0.2),
-    )
-    garage_client = Minio(endpoint=settings.garage_endpoint,
-                          access_key=settings.garage_access_key,
-                          secret_key=settings.garage_secret_key,
-                          region="garage",
-                          secure=False,
-                          http_client=http_client)
-    init_buckets(garage_client)
-
-    return garage_client
-
-
-def init_buckets(garage_client: Minio):
-    if not garage_client.bucket_exists(IMAGE_TRANSCRIPTIONS_BUCKET):
-        garage_client.make_bucket(IMAGE_TRANSCRIPTIONS_BUCKET) # bucket
-
-    if not garage_client.bucket_exists(INGESTIONS_BUCKET):
-        garage_client.make_bucket(INGESTIONS_BUCKET)
-
-    if not garage_client.bucket_exists(EXAMPLE_PUBLIC_BUCKET):
-        garage_client.make_bucket(EXAMPLE_PUBLIC_BUCKET)
-        garage_client.set_bucket_policy(EXAMPLE_PUBLIC_BUCKET, json.dumps(_PUBLIC_READ_BUCKET_POLICY)) # public bucket
-
+async def init_garage_store(endpoint: str, access_key: str, secret_key: str, pool_size: int) -> AsyncGarageStore:
+    store = AsyncGarageStore(endpoint, access_key, secret_key, pool_size)
+    await store.ensure_bucket(IMAGE_TRANSCRIPTIONS_BUCKET)
+    await store.ensure_bucket(INGESTIONS_BUCKET)
+    await store.ensure_bucket(EXAMPLE_PUBLIC_BUCKET, json.dumps(_PUBLIC_READ_BUCKET_POLICY))
+    
+    return store

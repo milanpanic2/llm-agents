@@ -8,8 +8,8 @@ from pydantic_ai import Agent, AgentRunResult, BinaryContent
 from pydantic_ai.models import Model
 
 from src.config import metrics
+from src.config.errors import AppError
 from src.config.settings import settings
-from src.errors import AppError
 
 _FORMAT_TO_MEDIA_TYPE = {"JPEG": "image/jpeg", "PNG": "image/png", "MPO": "image/jpeg"}
 
@@ -54,7 +54,7 @@ async def check_model_response_reason(result: AgentRunResult[Any]):
                        f"Transcription truncated (finish_reason=length, output={result.usage.output_tokens})")
 
 
-def resize_image_and_get_media_type(image_bytes: bytes) -> tuple[bytes, str]:
+def resize_image_and_get_media_type(image_bytes: bytes) -> tuple[bytes, str]: # TODO - move before upload to S3
     with Image.open(io.BytesIO(image_bytes)) as i:
         image_format = i.format
         ImageOps.exif_transpose(i, in_place=True)

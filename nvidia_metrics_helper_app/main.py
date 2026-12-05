@@ -1,5 +1,7 @@
-import subprocess, time
-from prometheus_client import start_http_server, Gauge
+import subprocess
+import time
+
+from prometheus_client import Gauge, start_http_server
 
 gpu_util = Gauge("nvidia_gpu_utilization_percent", "GPU compute utilization")
 mem_used = Gauge("nvidia_gpu_memory_used_bytes", "VRAM used")

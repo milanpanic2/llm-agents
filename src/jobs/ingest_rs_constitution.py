@@ -10,7 +10,7 @@ import cyrtranslit
 from minio import Minio
 
 from src.config.settings import settings
-from src.garage.buckets import INGESTIONS_BUCKET
+from src.garage.garage_client import INGESTIONS_BUCKET
 
 logger = logging.getLogger(__name__)
 

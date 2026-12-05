@@ -32,8 +32,15 @@ dependencies = [
 
      "pillow>=12.3.0",
 
-     "cyrtranslit>=1.2.0"
+     "cyrtranslit>=1.2.0",
+
+     "pgvector>=0.5.1",
+
+     "pgfairq[metrics]",
 ]
+
+[tool.uv.sources]
+pgfairq = { git = "ssh://git@github.com/milanpanic2/pgfairq.git", branch = "main" }
 
 [tool.pyright]
 venvPath = "."

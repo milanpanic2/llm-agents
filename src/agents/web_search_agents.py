@@ -5,7 +5,7 @@ from pydantic_ai import Agent
 from pydantic_ai.models.openai import OpenAIChatModel
 
 from src.clients.crw_client import CrwClient, ScrapedData, SearchHit
-from src.errors import AppError, BadRequestError
+from src.config.errors import AppError, BadRequestError
 
 logger = logging.getLogger(__name__)
 

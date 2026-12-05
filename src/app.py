@@ -11,11 +11,11 @@ from pydantic_ai.providers.openai import OpenAIProvider
 from starlette.requests import Request
 
 from src.clients.crw_client import CrwClient
+from src.config.errors import AppError
 from src.config.settings import settings
 from src.config.telemetry import init_telemetry
 from src.database.connection import async_engine, init_db
-from src.errors import AppError
-from src.garage.garage_client import init_garage_client
+from src.garage.garage_client import init_garage_store
 from src.routes import router
 from src.services import transcriptions_service
 
@@ -44,8 +44,13 @@ async def lifespan(app: FastAPI):
         app.state.crw_client = crw_client
 
         logger.info("Creating garage client")
-        garage_client = init_garage_client()
-        app.state.garage_client = garage_client
+        async_garage_store = await init_garage_store(settings.garage_endpoint,
+                                               settings.garage_access_key,
+                                               settings.garage_secret_key,
+                                               settings.max_fifo_concurrent_transcriptions +
+                                               settings.max_licq_concurrent_transcriptions + 8)
+        app.state.async_garage_store = async_garage_store
+        stack.push_async_callback(async_garage_store.aclose)
 
         logger.info("Connecting to OpenAIChatModel")
         openai_client = await stack.enter_async_context(
@@ -72,7 +77,7 @@ async def lifespan(app: FastAPI):
         )
 
         logger.info("Creating transcriptions engines")
-        engines = await transcriptions_service.init_transcription_engines(garage_client, transcription_model)
+        engines = await transcriptions_service.init_transcription_engines(async_garage_store, transcription_model)
         for engine, worker_count in engines:
             await stack.enter_async_context(engine.run_workers(worker_count))
 
