@@ -40,7 +40,7 @@ dependencies = [
 ]
 
 [tool.uv.sources]
-pgfairq = { git = "ssh://git@github.com/milanpanic2/pgfairq.git", branch = "main" }
+pgfairq = { git = "https://github.com/milanpanic2/pgfairq.git", branch = "main" }
 
 [tool.pyright]
 venvPath = "."

@@ -964,7 +964,7 @@ requires-dist = [
     { name = "opentelemetry-instrumentation-logging", specifier = ">=0.63b1" },
     { name = "opentelemetry-instrumentation-sqlalchemy", specifier = ">=0.63b1" },
     { name = "opentelemetry-sdk", specifier = ">=1.42.1" },
-    { name = "pgfairq", extras = ["metrics"], git = "ssh://git@github.com/milanpanic2/pgfairq.git?branch=main" },
+    { name = "pgfairq", extras = ["metrics"], git = "https://github.com/milanpanic2/pgfairq.git?branch=main" },
     { name = "pgvector", specifier = ">=0.5.1" },
     { name = "pillow", specifier = ">=12.3.0" },
     { name = "psycopg2-binary", specifier = ">=2.9.11" },
@@ -1477,7 +1477,7 @@ wheels = [
 [[package]]
 name = "pgfairq"
 version = "0.1.0"
-source = { git = "ssh://git@github.com/milanpanic2/pgfairq.git?branch=main#93cca6fe5fb3cb65b41b121607079d1640679c8b" }
+source = { git = "https://github.com/milanpanic2/pgfairq.git?branch=main#eaea75eece2097011294c91aade4c0d5357c700d" }
 dependencies = [
     { name = "pydantic" },
     { name = "sqlalchemy", extra = ["asyncio"] },
