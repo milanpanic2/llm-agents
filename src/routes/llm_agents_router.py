@@ -45,9 +45,15 @@ async def get_results(context_id: str,
 
 
 @router.get("/transcription-agent/{context_id}/download",
-             response_model=StreamingResponse,
+             response_model=None,
              status_code=status.HTTP_200_OK,
              summary="Download text from finished transcriptions for given context id",
+             responses={
+                 200: {
+                     "content": {"text/plain": {}},
+                     "description": "Transcription text streamed as a file download",
+                 }
+             },
 )
 async def download_transcription_file(context_id: str,
                                       garage_client: GarageDep,
