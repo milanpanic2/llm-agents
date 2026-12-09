@@ -1,7 +1,7 @@
 from typing import Any
 
 from pgvector.sqlalchemy import VECTOR
-from sqlalchemy import Index, Text, UniqueConstraint, text
+from sqlalchemy import Index, Text, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, declared_attr, mapped_column
 from sqlalchemy_searchable import make_searchable
