@@ -19,7 +19,6 @@ class RagRecord(Base):
     def __table_args__(cls) -> tuple:
         name = cls.__tablename__
         return (
-            UniqueConstraint("context_id", "created_by", name=f"{name}_context_creator_uq"),
             Index(
                 f"{name}_embedding_hnsw",
                 "embedding_vector",

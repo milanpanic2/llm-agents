@@ -21,8 +21,7 @@ class RerankerResponse(BaseModel):
 
 class RerankerClient:
     def __init__(self):
-        # base_url=settings.reranker_model_jina_url
-        self.httpx = httpx.AsyncClient(base_url=settings.reranker_model_jina_url,
+        self.httpx = httpx.AsyncClient(base_url=settings.reranker_model_url,
                                        timeout=httpx.Timeout(timeout=360, connect=10))
         
     async def rerank_entries(self, prompt: str, documents: list[str], top_n: int = 3) -> list[RerankerResult]:

@@ -21,7 +21,7 @@ async def create_rag[TRag: RagRecord](
     batch_size: int = 10,
     overlap_ratio: float = 0.15,
     boundary_search_ratio: float = 0.15
-):
+): # TODO - check if by context_id and user_id exists, and delete if it does
     for chunks in chunk_text_file(file_path, chunk_size, batch_size, overlap_ratio, boundary_search_ratio):
         embeddings = await embedder_client.get_embedding_vector(chunks)
         records = [

@@ -52,7 +52,7 @@ async def check_model_response_reason(result: AgentRunResult[Any]):
                        f"Transcription truncated (finish_reason=length, output={result.usage.output_tokens})")
 
 
-def resize_image_and_get_media_type(image_bytes: bytes) -> tuple[bytes, str]: # TODO - move before upload to S3
+def resize_image_and_get_media_type(image_bytes: bytes) -> tuple[bytes, str]:
     with Image.open(io.BytesIO(image_bytes)) as i:
         image_format = i.format
         ImageOps.exif_transpose(i, in_place=True)

@@ -39,7 +39,6 @@ class EmbedderClient:
             raise AppError("EC-02", f"Embedding model unreachable at "
                                     f"{e.request.url}: {e!r}") from e
 
-        print(response.json())  # TODO: delete after usage
         embedding_response = EmbeddingResponse.model_validate_json(response.text)
         return embedding_response.data
 
