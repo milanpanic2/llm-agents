@@ -28,7 +28,7 @@ class EmbedderClient:
     async def get_embedding_vector(self, text_chunks: list[str]) -> list[EmbeddingData]:
         try:
             response = await self.httpx.post(
-                "/embeddings",
+                "/v1/embeddings",
                 json={"input": text_chunks, "model": "text-embeddings-inference", "encoding_format": "float"},
                 headers={"Content_Type": "application/json"},
             )
@@ -44,11 +44,11 @@ class EmbedderClient:
 
     async def get_embedding_vector_dimensions(self) -> int:
         try:
-            response = await self.httpx.post("/embeddings", json={"input": "dimension check"})
+            response = await self.httpx.post("/v1/embeddings", json={"input": "dimension check"})
             response.raise_for_status()
         except httpx.HTTPStatusError as e:
             raise AppError("EC-03", f"Request failed with: {e.response.status_code}") from e
         except httpx.RequestError as e:
-            raise AppError("EC-02", "Empedding model unreachable") from e
+            raise AppError("EC-02", f"Embedding model unreachable at {settings.embedder_model_url}") from e
 
         return len(response.json()["data"][0]["embedding"])

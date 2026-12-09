@@ -27,7 +27,7 @@ class RerankerClient:
         
     async def rerank_entries(self, prompt: str, documents: list[str], top_n: int = 3) -> list[RerankerResult]:
         try:
-            response = await self.httpx.post("/rerank",
+            response = await self.httpx.post("/v1/rerank",
                                             json={
                                                 "model": "BAAI/bge-reranker-v2-m3",
                                                 "query": prompt,
