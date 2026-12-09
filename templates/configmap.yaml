@@ -26,3 +26,5 @@ data:
   VALKE_SERVICE_URL: {{ .Values.config.valkeyServiceUrl | quote }}
   VALKEY_SERVICE_PORT: {{ .Values.config.valkeyServicePort | quote }}
   GARAGE_ENDPOINT: {{ .Values.config.garageEndpoint | quote }}
+  EMBEDDING_MODEL_URL: {{ .Values.config.embeddingModelUrl | quote }}
+  RERANKER_MODEL_URL: {{ .Values.config.rerankerModelJinaUrl | quote }}

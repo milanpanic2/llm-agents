@@ -38,7 +38,6 @@ config:
   enableUtilsRouter: "true"
   embeddingModelUrl: "http://tei-embed.tei.svc.cluster.local:8080"
   rerankerModelJinaUrl: "http://reranker.reranker.svc.cluster.local:8092"
-  rerankerModelTeiUrl: "http://tei-rerank.tei.svc.cluster.local:8080/rerank"
 
 database:
   host: "pgbouncer"   # "pgbouncer" (pooled) or "postgresql" (direct) — both ExternalNames exist

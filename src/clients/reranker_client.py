@@ -36,10 +36,10 @@ class RerankerClient:
                                             })
             response.raise_for_status()
         except httpx.HTTPStatusError as e:
-            raise AppError("RC-01", f"Request failed with: {e.response.status_code}") from e
+            raise AppError("RC-01", f"Request failed with: {e.response.status_code}: {e!r}") from e
         except httpx.RequestError as e:
             raise AppError("RC-02", f"Reranker model unreachable at "
-                                    f"{settings.reranker_model_jina_url}") from e
+                                    f"{e.request.url}: {e!r}") from e
             
         return RerankerResponse.model_validate_json(response.text).results
         
