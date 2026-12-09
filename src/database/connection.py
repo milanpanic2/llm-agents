@@ -1,4 +1,5 @@
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.orm import configure_mappers
 
 from src.config.settings import settings
 from src.database.models import Base
@@ -18,6 +19,7 @@ async_session_factory = async_sessionmaker(
 )
 
 async def init_db():
+    configure_mappers()
     async with async_engine.connect() as conn:
         await conn.run_sync(Base.metadata.create_all)
         await conn.commit()

@@ -11,6 +11,8 @@ from pydantic_ai.providers.openai import OpenAIProvider
 from starlette.requests import Request
 
 from src.clients.crw_client import CrwClient
+from src.clients.embedder_client import EmbedderClient
+from src.clients.reranker_client import RerankerClient
 from src.config.errors import AppError
 from src.config.settings import settings
 from src.config.telemetry import init_telemetry
@@ -38,11 +40,13 @@ async def lifespan(app: FastAPI):
         loop.set_default_executor(executor)
         stack.callback(executor.shutdown, wait=True, cancel_futures=True)
 
+        # CrwClient
         logger.info("Creating crawler client")
         crw_client = CrwClient()
         stack.push_async_callback(crw_client.aclose)
         app.state.crw_client = crw_client
 
+        # Garage
         logger.info("Creating garage client")
         async_garage_store = await init_garage_store(settings.garage_endpoint,
                                                settings.garage_access_key,
@@ -51,18 +55,30 @@ async def lifespan(app: FastAPI):
                                                settings.max_licq_concurrent_transcriptions + 8)
         app.state.async_garage_store = async_garage_store
         stack.push_async_callback(async_garage_store.aclose)
+        
+        # EmbedderClient
+        embedder_client = EmbedderClient()
+        app.state.embedder_client = embedder_client
+        stack.push_async_callback(embedder_client.httpx.aclose)
+        
+        reranker_client = RerankerClient()
+        app.state.reranker_client = reranker_client
+        stack.push_async_callback(reranker_client.httpx.aclose)
 
         logger.info("Connecting to OpenAIChatModel")
         openai_client = await stack.enter_async_context(
             AsyncOpenAI(base_url=settings.llm_base_url, api_key=settings.llm_api_key)
         )
-
+        
+        # OpenAI model
         model = OpenAIChatModel(
             settings.llm_model,
             provider=OpenAIProvider(openai_client=openai_client),
         )
         app.state.model = model
-
+        stack.push_async_callback(model.client.close)
+        
+        # Transcription model
         transcription_model = OpenAIChatModel(
             settings.llm_model,
             provider=OpenAIProvider(
@@ -76,6 +92,7 @@ async def lifespan(app: FastAPI):
             )
         )
 
+        # PgFairQ workers
         logger.info("Creating transcriptions engines")
         engines = await transcriptions_service.init_transcription_engines(async_garage_store, transcription_model)
         for engine, worker_count in engines:

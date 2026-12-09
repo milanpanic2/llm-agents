@@ -5,10 +5,9 @@ from typing import Annotated
 from fastapi import APIRouter, File, UploadFile, status
 from starlette.responses import StreamingResponse
 
-from src.clients.embedder_client import EmbedderClient
-from src.routes.dependencies import DbDep, GarageDep, UserDep
+from src.routes.dependencies import DbDep, EmbedderClientDep, GarageDep, LLMDep, RerankerClientDep, UserDep
 from src.schemas.queue_transcriptions_response import QueuedTranscriptionsResponse
-from src.services import rag_service, transcriptions_service
+from src.services import transcriptions_service
 from src.services.transcriptions_service import TranscriptionResult
 
 router = APIRouter(prefix="/llm-agents/v1", tags=["llm-agents"])
@@ -20,7 +19,7 @@ logger = logging.getLogger(__name__)
 @router.post("/transcription-agent/transcribe/zip",
              response_model=QueuedTranscriptionsResponse,
              status_code=status.HTTP_202_ACCEPTED,
-             summary="Queue zip with images for transcriptions",
+             summary="Queue zip with images for transcriptions.",
 )
 async def queue_images_for_transcriptions(
     upload: Annotated[UploadFile, File()],
@@ -35,7 +34,7 @@ async def queue_images_for_transcriptions(
 @router.get("/transcription-agent/{context_id}",
              response_model=TranscriptionResult,
              status_code=status.HTTP_200_OK,
-             summary="Get progress of image transcriptions for given context id",
+             summary="Get progress of image transcriptions for given context id.",
 )
 async def get_results(context_id: str,
                       session: DbDep,
@@ -47,11 +46,11 @@ async def get_results(context_id: str,
 @router.get("/transcription-agent/{context_id}/download",
              response_model=None,
              status_code=status.HTTP_200_OK,
-             summary="Download text from finished transcriptions for given context id",
+             summary="Download text from finished transcriptions for given context id.",
              responses={
                  200: {
                      "content": {"text/plain": {}},
-                     "description": "Transcription text streamed as a file download",
+                     "description": "Transcription text streamed as a file download.",
                  }
              },
 )
@@ -82,7 +81,7 @@ async def download_transcription_file(context_id: str,
 @router.patch("/transcription-agent/{context_id}/retry_failed",
              response_model=None,
              status_code=status.HTTP_200_OK,
-             summary="Retry all transcriptions based on context id, if there are failed ones",
+             summary="Retry all transcriptions based on context id, if there are failed ones.",
 )
 async def retry_failed(context_id: str,
                        session: DbDep,
@@ -92,20 +91,34 @@ async def retry_failed(context_id: str,
     return None
 
 
-@router.post("/rag/{context_id}/create")
+@router.post("/rag/{context_id}/create",
+             response_model=None,
+             status_code=status.HTTP_200_OK,
+             summary="Create hybrid-search RAG records from finished transcription job based on context_id.",
+)
 async def create_rag_from_transcription(context_id: str,
                                         db_session: DbDep,
-                                        garage_client: GarageDep,
+                                        object_storage: GarageDep,
+                                        embedder_client: EmbedderClientDep,
                                         user_id: UserDep):
-    # find records in DB for context_id and user_id
-    # not found -> fail
-    # if found:
-    #   - get output file
-    #   - chunk output file
-    #   - create vector for cos similarity search
-    #   - create BM25 search records
-    transcriptions_result = await transcriptions_service.get_transcriptions_result(db_session, context_id,
-                                                                                   garage_client, user_id)
-    await rag_service.create_rag(transcriptions_result, context_id, user_id, db_session, EmbedderClient(),
-                                 transcriptions_service.TRANSCRIPTION_RAG_TABLE_NAME)
+    await transcriptions_service.create_rag_from_transcription(context_id, db_session, object_storage, embedder_client,
+                                                               user_id)
     return None
+
+
+@router.post("/rag/{context_id}/get_answers",
+             response_model=str,
+             status_code=status.HTTP_200_OK,
+             summary="Get an answer from hybrid-search RAG records created from transcription job base on context_id"
+)
+async def get_answers_from_rag_transcription(prompt: str,
+                                             user_id: UserDep,
+                                             db_session: DbDep,
+                                             embedder_client: EmbedderClientDep,
+                                             reranker_client: RerankerClientDep,
+                                             llm_model: LLMDep):
+    response = await transcriptions_service.get_rag_answers_for_transcription(prompt, user_id, db_session,
+                                                                              embedder_client, reranker_client,
+                                                                              llm_model)
+
+    return response

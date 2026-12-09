@@ -35,6 +35,7 @@ dependencies = [
      "cyrtranslit>=1.2.0",
 
      "pgvector>=0.5.1",
+     "sqlalchemy-searchable>=3.0.0",
 
      "pgfairq[metrics]",
 ]

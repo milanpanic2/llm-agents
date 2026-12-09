@@ -22,15 +22,21 @@ from pgfairq import (
 )
 from pydantic import BaseModel
 from pydantic_ai.models import Model
+from pydantic_ai.models.openai import OpenAIChatModel
 from sqlalchemy.ext.asyncio import AsyncSession
 from urllib3 import BaseHTTPResponse
 
-from src.agents.transcriptions_agents import convert_to_text
+from src.agents import transcriptions_agents
+from src.agents.transcriptions_agents import convert_to_text, transcriptions_agent
+from src.clients.embedder_client import EmbedderClient
+from src.clients.reranker_client import RerankerClient
 from src.config.errors import AppError, BadRequestError
 from src.config.settings import settings
 from src.database.connection import async_session_factory
 from src.garage.async_garage_store import AsyncGarageStore, GarageStoreError, ObjectNotFoundError
 from src.garage.garage_client import IMAGE_TRANSCRIPTIONS_BUCKET
+from src.models.rag_record import TranscriptionsRagRecord, RagRecord
+from src.services import rag_service
 from src.services.zip_image_ingestion import images_from_zip
 
 TRANSCRIPTION_RAG_TABLE_NAME = "rag_transcriptions"
@@ -257,6 +263,34 @@ async def retry_failed_transcriptions(session: AsyncSession, context_id: str,
         await session.commit()
     else:
         raise BadRequestError("TS-05", f"Context is not in a retriable state. Progress: {progress}")
+
+
+async def create_rag_from_transcription(context_id: str, session: AsyncSession, object_storage: AsyncGarageStore,
+                                        embedder_client: EmbedderClient, user_id: str):
+    await get_transcriptions_result(session, context_id, object_storage, user_id)
+
+    tmp_workdir = Path(tempfile.mkdtemp())
+    try:
+        local_file_path: Path = tmp_workdir / "output.txt"
+
+        await object_storage.fget(IMAGE_TRANSCRIPTIONS_BUCKET,get_output_object_name(context_id), local_file_path)
+        await rag_service.create_rag(local_file_path, context_id, user_id, session, TranscriptionsRagRecord,
+                                     embedder_client)
+
+    finally:
+        shutil.rmtree(tmp_workdir, ignore_errors=True)
+
+
+async def get_rag_answers_for_transcription(prompt: str, user_id: str, db_session: AsyncSession,
+                                            embedder_client: EmbedderClient, reranker_client: RerankerClient,
+                                            llm_model: OpenAIChatModel) -> str:
+    # TODO - add check if RAG records exist for user_id and context_id
+    retrieval = await rag_service.retrieve_results(db_session, TranscriptionsRagRecord,embedder_client, reranker_client,
+                                                   prompt,user_id)
+    if not retrieval:
+        raise BadRequestError("TS-11", "Failed to get retrieval records for prompt")
+    answer = await transcriptions_agents.answer_from_rag(llm_model, prompt, [r.plain_text for r in retrieval])
+    return answer
 
 
 def validate_context_creator(context_created_by: str, user_id: str):

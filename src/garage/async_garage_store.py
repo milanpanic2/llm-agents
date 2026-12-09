@@ -122,13 +122,20 @@ class AsyncGarageStore:
             logger.error("failed to delete object during remove_prefix bucket=%s prefix=%s error=%s",
                          bucket, prefix, error)
 
-    async def fput(self, bucket: str, name: str, file_path: Path, *, content_type: str = "text/plain"):
+    async def fput(self, bucket: str, object_name: str, file_path: Path, *, content_type: str = "text/plain"):
         try:
-            logger.info(f"Upload object from disk with name: {name} to bucket: {bucket}")
-            await self._run(self._client.fput_object, bucket, name, str(file_path),
+            logger.info(f"Upload object from disk with name: {object_name} to bucket: {bucket}")
+            await self._run(self._client.fput_object, bucket, object_name, str(file_path),
                             content_type=content_type)
         except (OSError, S3Error) as exc:
-            raise GarageStoreError("GS-09", f"Failed to upload file {name}") from exc
+            raise GarageStoreError("GS-09", f"Failed to upload file {object_name}") from exc
+        
+    async def fget(self, bucket: str, object_name: str, download_path: Path):
+        try:
+            logger.info(f"Download object to disk with name: {object_name} from bucket: {bucket}")
+            await self._run(self._client.fget_object, bucket, object_name, str(download_path))
+        except (OSError, S3Error) as exc:
+            raise GarageStoreError("GS-10", f"Failed to download file {object_name}") from exc
 
     async def aclose(self):
         self._executor.shutdown(wait=True, cancel_futures=True)

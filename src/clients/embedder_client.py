@@ -10,11 +10,9 @@ class EmbeddingData(BaseModel):
     embedding: list[float]
     index: int
 
-
 class EmbeddingUsage(BaseModel):
     prompt_tokens: int
     total_tokens: int
-
 
 class EmbeddingResponse(BaseModel):
     data: list[EmbeddingData]
@@ -25,7 +23,7 @@ class EmbeddingResponse(BaseModel):
 class EmbedderClient:
     def __init__(self):
         self.httpx = httpx.AsyncClient(
-            base_url="http://localhost:8073/v1", timeout=360
+            base_url="http://localhost:8073/v1", timeout=httpx.Timeout(timeout=360.0, connect=10.0)
         )  # TODO: return the settings url
 
     async def get_embedding_vector(self, text_chunks: list[str]) -> list[EmbeddingData]:

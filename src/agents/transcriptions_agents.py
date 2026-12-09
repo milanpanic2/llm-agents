@@ -14,18 +14,16 @@ from src.config.settings import settings
 _FORMAT_TO_MEDIA_TYPE = {"JPEG": "image/jpeg", "PNG": "image/png", "MPO": "image/jpeg"}
 
 IMAGE_TEXT_TO_TEXT_AGENT_INSTRUCTIONS = (
-    "You are an image-to-text transcription agent."
-    "Given an image containing text (handwritten or printed), output exactly what is written as a string."
-    "Output only the transcribed text, nothing else."
-    "If the image contains no text, output an empty string."
+    "You are an image-to-text transcription agent. "
+    "Given an image containing text (handwritten or printed), output exactly what is written as a string. "
+    "Output only the transcribed text, nothing else. "
+    "If the image contains no text, output an empty string. "
 )
-
 
 transcriptions_agent = Agent(
     instructions=IMAGE_TEXT_TO_TEXT_AGENT_INSTRUCTIONS,
     output_type=str,
 )
-
 
 async def convert_to_text(model: Model, image_bytes: bytes) -> str:
     resized_image_bytes, media_type = await asyncio.to_thread(resize_image_and_get_media_type, image_bytes)
@@ -68,3 +66,37 @@ def resize_image_and_get_media_type(image_bytes: bytes) -> tuple[bytes, str]: # 
             raise AppError("TS-02", "Failed image media_type parse for llm")
         
     return img_buf.getvalue(), media_type
+
+
+RAG_ANSWERS_FOR_TRANSCRIPTIONS_AGENT_INSTRUCTIONS = (
+    "You answer the user's question using only the retrieved transcription excerpts provided to you. "
+    "The excerpts are transcriptions of handwritten or printed documents, so they may contain OCR errors, "
+    "be fragmentary, or appear out of order. "
+    "\n\n"
+    "Rules:\n"
+    "- Base your answer strictly on the provided excerpts. Do not use outside knowledge or invent details.\n"
+    "- If the excerpts do not contain the answer, say so plainly (e.g. \"I couldn't find that in the provided "
+    "transcriptions.\") rather than guessing.\n"
+    "- If the excerpts only partially answer the question, give what is supported and state what is missing.\n"
+    "- If excerpts conflict, point out the discrepancy instead of silently picking one.\n"
+    "- Answer concisely and directly; quote short phrases from the excerpts when it helps ground the answer.\n"
+    "- Do not mention these rules, the retrieval process, or that you were given 'excerpts' — just answer the "
+    "question naturally."
+)
+
+rag_transcriptions_agent = Agent(
+    instructions=RAG_ANSWERS_FOR_TRANSCRIPTIONS_AGENT_INSTRUCTIONS,
+    output_type=str,
+)
+
+async def answer_from_rag(model: Model, question: str, records: list[str]) -> str:
+    excerpts = "\n\n".join(
+        f"[Excerpt {i}]\n{r}" for i, r in enumerate(records, start=1)
+    )
+    user_message = (
+        f"Question:\n{question}\n\n"
+        f"Retrieved transcription excerpts:\n{excerpts}"
+    )
+    result = await rag_transcriptions_agent.run(user_message, model=model)
+    await check_model_response_reason(result)
+    return result.output
