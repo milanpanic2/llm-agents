@@ -1,5 +1,3 @@
-import asyncio
-
 import httpx
 from pydantic import BaseModel
 
@@ -23,7 +21,7 @@ class RerankerResponse(BaseModel):
 
 class RerankerClient:
     def __init__(self):
-        self.httpx = httpx.AsyncClient(base_url="http://localhost:8092",
+        self.httpx = httpx.AsyncClient(base_url=settings.reranker_model_url,
                                        timeout=httpx.Timeout(timeout=360, connect=10))
 
     async def rerank_entries(self, prompt: str, documents: list[str], top_n: int = 3) -> list[RerankerResult]:
