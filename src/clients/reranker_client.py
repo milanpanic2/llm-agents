@@ -1,3 +1,5 @@
+import asyncio
+
 import httpx
 from pydantic import BaseModel
 
@@ -10,8 +12,8 @@ class RerankerResult(BaseModel):
     relevance_score: float
 
 class RerankerUsage(BaseModel):
-    prompt_tokens: str
-    total_tokens: str
+    prompt_tokens: int
+    total_tokens: int
 
 class RerankerResponse(BaseModel):
     model: str
@@ -21,9 +23,9 @@ class RerankerResponse(BaseModel):
 
 class RerankerClient:
     def __init__(self):
-        self.httpx = httpx.AsyncClient(base_url=settings.reranker_model_url,
+        self.httpx = httpx.AsyncClient(base_url="http://localhost:8092",
                                        timeout=httpx.Timeout(timeout=360, connect=10))
-        
+
     async def rerank_entries(self, prompt: str, documents: list[str], top_n: int = 3) -> list[RerankerResult]:
         try:
             response = await self.httpx.post("/v1/rerank",
@@ -39,6 +41,5 @@ class RerankerClient:
         except httpx.RequestError as e:
             raise AppError("RC-02", f"Reranker model unreachable at "
                                     f"{e.request.url}: {e!r}") from e
-            
+        print(response.json())
         return RerankerResponse.model_validate_json(response.text).results
-        
