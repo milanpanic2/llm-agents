@@ -1,4 +1,6 @@
-from sqlalchemy import cast, func, select
+from typing import cast
+
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy_utils import TSVectorType
 
