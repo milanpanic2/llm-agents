@@ -36,8 +36,8 @@ config:
   garageEndpoint: "garage.garage.svc.cluster.local:3900"
   garageSecret: "garage-secret"
   enableUtilsRouter: "true"
-  embeddingModelUrl: "tei-embed.tei.svc.cluster.local:8080/v1"
-  rerankerModelJinaUrl: "reranker.reranker.svc.cluster.local:8092/v1/rerank"
+  embeddingModelUrl: "tei-embed.tei.svc.cluster.local:8080"
+  rerankerModelJinaUrl: "reranker.reranker.svc.cluster.local:8092"
   rerankerModelTeiUrl: "tei-rerank.tei.svc.cluster.local:8080/rerank"
 
 database:

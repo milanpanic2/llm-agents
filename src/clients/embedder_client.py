@@ -2,8 +2,7 @@ import httpx
 from pydantic import BaseModel
 
 from src.config.errors import AppError
-
-# from src.config.settings import settings
+from src.config.settings import settings
 
 
 class EmbeddingData(BaseModel):
@@ -23,8 +22,8 @@ class EmbeddingResponse(BaseModel):
 class EmbedderClient:
     def __init__(self):
         self.httpx = httpx.AsyncClient(
-            base_url="http://localhost:8073/v1", timeout=httpx.Timeout(timeout=360.0, connect=10.0)
-        )  # TODO: return the settings url
+            base_url=settings.embedder_model_url, timeout=httpx.Timeout(timeout=360.0, connect=10.0)
+        )
 
     async def get_embedding_vector(self, text_chunks: list[str]) -> list[EmbeddingData]:
         try:

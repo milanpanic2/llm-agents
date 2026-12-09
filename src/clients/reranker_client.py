@@ -22,12 +22,12 @@ class RerankerResponse(BaseModel):
 class RerankerClient:
     def __init__(self):
         # base_url=settings.reranker_model_jina_url
-        self.httpx = httpx.AsyncClient(base_url="http://localhost:8092", # TODO return to settings...
+        self.httpx = httpx.AsyncClient(base_url=settings.reranker_model_jina_url,
                                        timeout=httpx.Timeout(timeout=360, connect=10))
         
     async def rerank_entries(self, prompt: str, documents: list[str], top_n: int = 3) -> list[RerankerResult]:
         try:
-            response = await self.httpx.post("/v1/rerank",
+            response = await self.httpx.post("/rerank",
                                             json={
                                                 "model": "BAAI/bge-reranker-v2-m3",
                                                 "query": prompt,

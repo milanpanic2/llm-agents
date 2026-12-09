@@ -27,7 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from urllib3 import BaseHTTPResponse
 
 from src.agents import transcriptions_agents
-from src.agents.transcriptions_agents import convert_to_text, transcriptions_agent
+from src.agents.transcriptions_agents import convert_to_text
 from src.clients.embedder_client import EmbedderClient
 from src.clients.reranker_client import RerankerClient
 from src.config.errors import AppError, BadRequestError
@@ -35,7 +35,7 @@ from src.config.settings import settings
 from src.database.connection import async_session_factory
 from src.garage.async_garage_store import AsyncGarageStore, GarageStoreError, ObjectNotFoundError
 from src.garage.garage_client import IMAGE_TRANSCRIPTIONS_BUCKET
-from src.models.rag_record import TranscriptionsRagRecord, RagRecord
+from src.models.rag_record import TranscriptionsRagRecord
 from src.services import rag_service
 from src.services.zip_image_ingestion import images_from_zip
 
