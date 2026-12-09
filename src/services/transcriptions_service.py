@@ -284,7 +284,7 @@ async def create_rag_from_transcription(context_id: str, session: AsyncSession, 
 async def get_rag_answers_for_transcription(prompt: str, user_id: str, db_session: AsyncSession,
                                             embedder_client: EmbedderClient, reranker_client: RerankerClient,
                                             llm_model: OpenAIChatModel) -> str:
-    # TODO - add check if RAG records exist for user_id and context_id
+    # TODO - add check if RAG records exist for user_id
     retrieval = await rag_service.retrieve_results(db_session, TranscriptionsRagRecord,embedder_client, reranker_client,
                                                    prompt,user_id)
     if not retrieval:

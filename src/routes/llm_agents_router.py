@@ -106,7 +106,7 @@ async def create_rag_from_transcription(context_id: str,
     return None
 
 
-@router.post("/rag/{context_id}/get_answers",
+@router.post("/rag/get_answers",
              response_model=str,
              status_code=status.HTTP_200_OK,
              summary="Get an answer from hybrid-search RAG records created from transcription job base on context_id"

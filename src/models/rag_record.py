@@ -25,6 +25,8 @@ class RagRecord(Base):
                 postgresql_using="hnsw",
                 postgresql_ops={"embedding_vector": "vector_cosine_ops"},
             ),
+            Index(f"{name}_search_gin", "search_vector", postgresql_using="gin"),
+            Index(f"{name}_created_by", "created_by"),
         )
 
     id: Mapped[str] = mapped_column(Text, primary_key=True, server_default=text("gen_random_uuid()::text"))
