@@ -1,4 +1,3 @@
-from cmath import e
 from collections.abc import Iterator, Sequence
 from pathlib import Path
 
