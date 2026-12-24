@@ -37,7 +37,7 @@ from src.garage.async_garage_store import AsyncGarageStore, GarageStoreError, Ob
 from src.garage.garage_client import IMAGE_TRANSCRIPTIONS_BUCKET
 from src.models.rag_record import TranscriptionsRagRecord
 from src.services import rag_service
-from src.services.zip_image_ingestion import images_from_zip
+from src.services.image_ingestion import images_from_zip, validate_image_files
 
 TRANSCRIPTION_RAG_TABLE_NAME = "rag_transcriptions"
 _TRANSCRIPTION_TASKS_TABLE_NAME = "transcription_tasks"
@@ -67,18 +67,28 @@ class TranscriptionTaskData(BaseModel):
     original_file_name: str
 
 
-async def queue_images_for_transcript_zip(zip_upload: UploadFile,
-                                          session: AsyncSession,
-                                          garage_store: AsyncGarageStore,
-                                          user_id: str) -> str:
-    """Upload file list to garage, and add transcription taskiq for workers with needed jsonb data for handler
-    function"""
+async def queue_images_from_zip(zip_upload: UploadFile,
+                                session: AsyncSession,
+                                garage_store: AsyncGarageStore,
+                                user_id: str) -> str:
+    """Open and validate an uploaded zip, then queue its images for transcription."""
     logger.info("opening zip for transcription filename=%s user_id=%s", zip_upload.filename, user_id)
     async with images_from_zip(zip_upload) as uploads:
-        return await queue_images_for_transcript(uploads, session, garage_store, user_id)
+        return await queue_images_for_transcription(uploads, session, garage_store, user_id)
 
 
-async def queue_images_for_transcript(uploads: Iterable[UploadFile],
+async def queue_images_from_files(uploads: list[UploadFile],
+                                  session: AsyncSession,
+                                  garage_store: AsyncGarageStore,
+                                  user_id: str) -> str:
+    """Validate loose image files, then queue them for transcription. Mirrors the
+    zip entrypoint so both upload shapes share the same core queueing logic."""
+    logger.info("opening files for transcription count=%d user_id=%s", len(uploads), user_id)
+    await validate_image_files(uploads)
+    return await queue_images_for_transcription(uploads, session, garage_store, user_id)
+
+
+async def queue_images_for_transcription(uploads: Iterable[UploadFile],
                                       session: AsyncSession,
                                       garage_store: AsyncGarageStore,
                                       user_id: str) -> str:
@@ -286,7 +296,7 @@ async def get_rag_answers_for_transcription(prompt: str, user_id: str, db_sessio
                                             llm_model: OpenAIChatModel) -> str:
     # TODO - add check if RAG records exist for user_id
     retrieval = await rag_service.retrieve_results(db_session, TranscriptionsRagRecord,embedder_client, reranker_client,
-                                                   prompt,user_id)
+                                                   prompt, user_id)
     if not retrieval:
         raise BadRequestError("TS-11", "Failed to get retrieval records for prompt")
     answer = await transcriptions_agents.answer_from_rag(llm_model, prompt, [r.plain_text for r in retrieval])

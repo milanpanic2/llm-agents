@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     environment: str = "default"
     otel_endpoint: str = "http://localhost:4317"
     crw_base: str = "http://localhost:3000"
-    embedding_model_url: str = "http://localhost:18021"
+    embedding_model_url: str = "http://localhost:8093"
     reranker_model_url: str = "http://localhost:8092"
 
     # rediss://default:<password>@<XXXXXX>.stackhero-network.com:<PORT_TLS>

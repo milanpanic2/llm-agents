@@ -1,0 +1,310 @@
+{
+  "reactor_temperature": {
+    "query": "How hot does the reactor run under normal load?",
+    "expected_text": "four thousand two hundred kelvin"
+  },
+  "reactor_maintenance_interval": {
+    "query": "How often is the reactor serviced?",
+    "expected_text": "every ninety days"
+  },
+  "cooldown_duration": {
+    "query": "How long does a full reactor cooldown take?",
+    "expected_text": "nineteen hours"
+  },
+  "cooldown_threshold": {
+    "query": "How cold must the reactor be before a technician can enter the containment ring?",
+    "expected_text": "below three hundred kelvin"
+  },
+  "cache_capacity": {
+    "query": "How much data can the Greywater Cache hold?",
+    "expected_text": "four hundred petabytes"
+  },
+  "stale_hold": {
+    "query": "How long are observations kept before they are flagged as stale?",
+    "expected_text": "maximum of six days"
+  },
+  "uplink_window": {
+    "query": "How long is the daily uplink window open?",
+    "expected_text": "forty minutes"
+  },
+  "codec_ratio": {
+    "query": "What compression ratio does the Finchlock codec achieve?",
+    "expected_text": "eight-to-one"
+  },
+  "station_director": {
+    "query": "Who is the current station director?",
+    "expected_text": "Orsa Quell"
+  },
+  "antenna_count": {
+    "query": "How many dishes make up the Candlewick Array?",
+    "expected_text": "seventy-two dish antennas"
+  },
+  "supply_barge": {
+    "query": "What is the name of the monthly supply barge?",
+    "expected_text": "Grey Heron"
+  },
+  "distance_to_town": {
+    "query": "How far is the town of Pellmouth from the station?",
+    "expected_text": "three hundred and twelve kilometres"
+  },
+  "key_rotation": {
+    "query": "How often does the Tanglethread scheme rotate its keys?",
+    "expected_text": "every seventy-two hours"
+  },
+  "crew_size": {
+    "query": "How many researchers are on the station at a time?",
+    "expected_text": "eleven researchers"
+  },
+  "archive_books": {
+    "query": "How many books are in the cultural archive?",
+    "expected_text": "four thousand books"
+  },
+  "tour_length": {
+    "query": "How long is a single tour of duty?",
+    "expected_text": "two hundred and forty days"
+  },
+  "deepwell_capacity": {
+    "query": "How much can the Deepwell archive store?",
+    "expected_text": "sixty petabytes"
+  },
+  "deepwell_mirror": {
+    "query": "How often is data copied to the Deepwell archive?",
+    "expected_text": "every twelve hours"
+  },
+  "shield_thickness": {
+    "query": "How thick is the regolith radiation shield?",
+    "expected_text": "one and a half metres thick"
+  },
+  "internal_temp": {
+    "query": "What temperature is kept inside the habitat?",
+    "expected_text": "nineteen degrees"
+  },
+  "pinefall_life": {
+    "query": "How long do the Pinefall air filters last before replacement?",
+    "expected_text": "four hundred days"
+  },
+  "oxygen_reserve": {
+    "query": "How long does the emergency oxygen reserve last?",
+    "expected_text": "sixty hours"
+  },
+  "water_ration": {
+    "query": "How much drinking water does each crew member get per day?",
+    "expected_text": "four litres"
+  },
+  "airlock_cycle": {
+    "query": "How long does the main airlock take to cycle?",
+    "expected_text": "four minutes"
+  },
+  "flywheel_rpm": {
+    "query": "How fast do the backup flywheels spin?",
+    "expected_text": "twenty thousand rpm"
+  },
+  "generator_fuel": {
+    "query": "How much cyan oil does the backup generator hold?",
+    "expected_text": "six thousand litres"
+  },
+  "relay_satellite": {
+    "query": "What is the relay satellite called?",
+    "expected_text": "Thornbite"
+  },
+  "satellite_orbit": {
+    "query": "How often does Thornbite complete an orbit?",
+    "expected_text": "every fourteen hours"
+  },
+  "dish_size": {
+    "query": "How wide is the main communications dish?",
+    "expected_text": "nine metres"
+  },
+  "call_sign": {
+    "query": "What is the station's radio call sign?",
+    "expected_text": "Kestrel Nine"
+  },
+  "drones": {
+    "query": "What are the maintenance drones called?",
+    "expected_text": "scuttles"
+  },
+  "clock_accuracy": {
+    "query": "How accurate is the onboard atomic clock?",
+    "expected_text": "one second in thirty million years"
+  },
+  "institute_age": {
+    "query": "How long ago was the Hollowmere Institute founded?",
+    "expected_text": "one hundred and twelve years ago"
+  },
+  "institute_founder": {
+    "query": "Who founded the Hollowmere Institute?",
+    "expected_text": "Dr. Halvard Crane"
+  },
+  "coffee_ration": {
+    "query": "How much coffee is each person allowed per day?",
+    "expected_text": "three cups per person per day"
+  },
+  "grain_crop": {
+    "query": "What grain is grown in the hydroponics bay?",
+    "expected_text": "bramblewheat"
+  },
+  "harvest_interval": {
+    "query": "How often is the bramblewheat harvested?",
+    "expected_text": "every sixty days"
+  },
+  "signature_dish": {
+    "query": "What is the cook's signature dish?",
+    "expected_text": "ash bread"
+  },
+  "station_cat": {
+    "query": "What is the name of the station cat?",
+    "expected_text": "Ledger"
+  },
+  "longest_service": {
+    "query": "Who served the longest unbroken time on the station?",
+    "expected_text": "Ilse Varga"
+  },
+  "longest_service_days": {
+    "query": "How many days was the longest stretch of service?",
+    "expected_text": "seven hundred and twenty days"
+  },
+  "fire_cells": {
+    "query": "How many fire cells is the station divided into?",
+    "expected_text": "nine fire cells"
+  },
+  "escape_pods": {
+    "query": "How many escape pods does the station have?",
+    "expected_text": "three escape pods"
+  },
+  "cryo_temp": {
+    "query": "At what temperature are samples stored in the medical bay?",
+    "expected_text": "minus eighty degrees"
+  },
+  "surgical_pods": {
+    "query": "How many surgical pods are in the medical bay?",
+    "expected_text": "two surgical pods"
+  },
+  "solar_shutdown": {
+    "query": "How long was the longest solar-storm shutdown?",
+    "expected_text": "three weeks"
+  },
+  "decompression_time": {
+    "query": "How quickly must the crew reach a sealed cell during a decompression?",
+    "expected_text": "within ninety seconds"
+  },
+  "reading_room": {
+    "query": "What is the screen-free reading room called?",
+    "expected_text": "Quiet Vault"
+  },
+  "barge_captain": {
+    "query": "Who captains the Grey Heron?",
+    "expected_text": "Bronagh"
+  },
+  "betting_record": {
+    "query": "What is the record payout in the betting pool?",
+    "expected_text": "four hundred favours"
+  },
+  "station_colours": {
+    "query": "What is the station's green colour called?",
+    "expected_text": "hollow-green"
+  },
+  "namesake": {
+    "query": "Who is the station named after?",
+    "expected_text": "Elke Veltrix"
+  },
+  "founding_crew": {
+    "query": "How many people were in the founding crew?",
+    "expected_text": "founding crew of nineteen"
+  },
+  "dunmarsh_when": {
+    "query": "How long ago did the Dunmarsh incident happen?",
+    "expected_text": "eleven years before this revision"
+  },
+  "signal_grey": {
+    "query": "What anomaly did the station log in its ninth year?",
+    "expected_text": "Signal Grey-7"
+  },
+  "signal_nights": {
+    "query": "For how many nights did the Grey-7 signal appear?",
+    "expected_text": "nine consecutive nights"
+  },
+  "array_draw": {
+    "query": "How much power does the Candlewick Array draw under normal survey?",
+    "expected_text": "nine megawatts"
+  },
+  "reactor_rating": {
+    "query": "What output is the Zorblax reactor rated for?",
+    "expected_text": "twelve megawatts"
+  },
+  "reactor_fuel_life": {
+    "query": "How long does the reactor's fuel charge last between refuels?",
+    "expected_text": "forty years"
+  },
+  "index_name": {
+    "query": "What numbering scheme are observations filed under?",
+    "expected_text": "Veltrix Index"
+  },
+  "cupola_glass": {
+    "query": "How thick is the observation cupola's window?",
+    "expected_text": "forty-centimetre"
+  },
+  "daybook": {
+    "query": "What is the handwritten watch logbook called?",
+    "expected_text": "Daybook"
+  },
+  "blast_door": {
+    "query": "How heavy is the reactor containment blast door?",
+    "expected_text": "four tonnes"
+  },
+  "shelf_altitude": {
+    "query": "How high above the sea does the Marrow Shelf stand?",
+    "expected_text": "two kilometres above the sea"
+  },
+  "max_wind": {
+    "query": "What is the strongest wind gust the mast has recorded?",
+    "expected_text": "two hundred and ten kilometres per hour"
+  },
+  "sister_station": {
+    "query": "What is the nearest sister station called?",
+    "expected_text": "Caldshore"
+  },
+  "sister_distance": {
+    "query": "How far away is the nearest other station?",
+    "expected_text": "two thousand kilometres"
+  },
+  "barge_voyage": {
+    "query": "How long does the Grey Heron's crossing take each way?",
+    "expected_text": "four days each way"
+  },
+  "beacon_freq": {
+    "query": "What frequency does the emergency beacon broadcast on?",
+    "expected_text": "Low Line"
+  },
+  "cabins": {
+    "query": "How many private cabins does the crew sleep in?",
+    "expected_text": "eleven private cabins"
+  },
+  "infirmary_beds": {
+    "query": "How many beds does the infirmary hold?",
+    "expected_text": "six beds"
+  },
+  "family_contact": {
+    "query": "How often may crew send a message to their families?",
+    "expected_text": "one message per week"
+  },
+  "handing_keys": {
+    "query": "What is the end-of-tour ceremony called?",
+    "expected_text": "handing of the keys"
+  },
+  "spare_parts": {
+    "query": "How many items are catalogued in the spare-parts hold?",
+    "expected_text": "twelve thousand"
+  },
+  "oven_temp": {
+    "query": "How hot does the galley's stone oven get?",
+    "expected_text": "three hundred degrees"
+  },
+  "director_tour": {
+    "query": "How long is the director's tour compared to the crew's?",
+    "expected_text": "three hundred and sixty days"
+  },
+  "laser_link": {
+    "query": "How does the station reach Caldshore on clear nights?",
+    "expected_text": "low-bandwidth laser link"
+  }
+}

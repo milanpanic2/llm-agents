@@ -3,6 +3,7 @@ import logging
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import AsyncExitStack, asynccontextmanager
 
+import httpx
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from openai import AsyncOpenAI
@@ -42,9 +43,10 @@ async def lifespan(app: FastAPI):
 
         # CrwClient
         logger.info("Creating crawler client")
-        crw_client = CrwClient()
-        stack.push_async_callback(crw_client.aclose)
-        app.state.crw_client = crw_client
+        crw_http = await stack.enter_async_context(
+            httpx.AsyncClient(base_url=settings.crw_base, timeout=30)
+        )
+        app.state.crw_client = CrwClient(crw_http)
 
         # Garage
         logger.info("Creating garage client")
@@ -57,13 +59,18 @@ async def lifespan(app: FastAPI):
         stack.push_async_callback(async_garage_store.aclose)
         
         # EmbedderClient
-        embedder_client = EmbedderClient()
-        app.state.embedder_client = embedder_client
-        stack.push_async_callback(embedder_client.httpx.aclose)
-        
-        reranker_client = RerankerClient()
-        app.state.reranker_client = reranker_client
-        stack.push_async_callback(reranker_client.httpx.aclose)
+        embedder_http = await stack.enter_async_context(
+            httpx.AsyncClient(base_url=settings.embedding_model_url,
+                              timeout=httpx.Timeout(360.0, connect=10.0))
+        )
+        app.state.embedder_client = EmbedderClient(embedder_http)
+
+        # RerankerClient
+        reranker_http = await stack.enter_async_context(
+            httpx.AsyncClient(base_url=settings.reranker_model_url,
+                              timeout=httpx.Timeout(360.0, connect=10.0))
+        )
+        app.state.reranker_client = RerankerClient(reranker_http)
 
         logger.info("Connecting to OpenAIChatModel")
         openai_client = await stack.enter_async_context(

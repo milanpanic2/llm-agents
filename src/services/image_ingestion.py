@@ -44,7 +44,7 @@ async def images_from_zip(zip_upload: UploadFile) -> AsyncIterator[Iterator[Uplo
             logger.warning("zip rejected: too many items filename=%s count=%d", zip_upload.filename, len(images))
             raise BadRequestError("ZIP-03", f"Too many items in zip. {_MAX_IMAGES} supported.")
 
-        await asyncio.to_thread(_validate_images, zf, images)
+        await asyncio.to_thread(_validate_from_zip, zf, images)
 
         def generate_upload_files() -> Iterator[UploadFile]:
             for image in images:
@@ -55,7 +55,40 @@ async def images_from_zip(zip_upload: UploadFile) -> AsyncIterator[Iterator[Uplo
         zf.close()
 
 
-def _validate_images(zf: ZipFile, images: list[zipfile.ZipInfo]):
+async def validate_image_files(uploads: list[UploadFile]) -> None:
+    """Validate a list of loose uploaded image files, raising `BadRequestError` for any invalid
+    input. Unlike `images_from_zip`, loose files own no archive handle and are not transformed —
+    they are already images — so this only checks them and returns nothing; the caller keeps the
+    list it passed in. Blocking PIL work runs in a thread so the event loop stays free."""
+    if len(uploads) == 0:
+        logger.warning("files rejected: no files provided")
+        raise BadRequestError("IMG-01", "No files provided.")
+
+    if len(uploads) > _MAX_IMAGES:
+        logger.warning("files rejected: too many items count=%d", len(uploads))
+        raise BadRequestError("IMG-02", f"Too many items. {_MAX_IMAGES} supported.")
+
+    await asyncio.to_thread(_validate_from_files, uploads)
+
+
+def _validate_from_files(uploads: list[UploadFile]):
+    for upload in uploads:
+        if upload.size is None or upload.size > _MAX_IMAGE_BYTES:
+            raise BadRequestError("IMG-03", "File invalid. Contains image > 40MiB or of unknown size")
+
+        try:
+            fmt = Image.open(upload.file).format
+        except Exception as e:
+            raise BadRequestError("IMG-04", "File invalid. Contains fake image files") from e
+        finally:
+            # PIL consumed header bytes; rewind so the later storage upload reads the full stream
+            upload.file.seek(0)
+
+        if fmt not in _SUPPORTED_IMAGE_FORMATS:
+            raise BadRequestError("IMG-05", f"File invalid. Contains unsupported format: {fmt}")
+
+
+def _validate_from_zip(zf: ZipFile, images: list[zipfile.ZipInfo]):
     for image in images:
         if image.file_size > _MAX_IMAGE_BYTES:
             raise BadRequestError("ZIP-04", "Zip invalid. Contains image > 40MiB")

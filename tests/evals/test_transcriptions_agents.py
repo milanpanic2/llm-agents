@@ -33,11 +33,12 @@ async def _run_transcription_agent(truth, transcription_model):
 
 
 @pytest.mark.eval
-def test_transcription_with_model_and_save_output(build_transcription_model):
+@pytest.mark.anyio
+async def test_transcription_with_model_and_save_output(build_transcription_model):
     with open(_GROUND_TRUTH) as f:
         truth: dict[str, Any] = json.load(f)
 
-    results = asyncio.run(_run_transcription_agent(truth, build_transcription_model))
+    results = await _run_transcription_agent(truth, build_transcription_model)
 
     with open(TRANSCRIPTION_OUTPUT_JSON, "w") as o:
         json.dump(results, o, indent=2, ensure_ascii=False)

@@ -22,12 +22,8 @@ async_session_factory = async_sessionmaker(
 )
 
 
-def _create_schema() -> None:
-    # Schema DDL runs on a sync (psycopg2) engine direct to primary: sqlalchemy_searchable
-    # emits multi-statement CREATE FUNCTION blocks that asyncpg's prepared-statement
-    # protocol rejects, and DDL shouldn't go through PgBouncer anyway.
-    # The `vector` extension is provisioned by CNPG (templates/database.yaml), not here.
-    sync_engine = create_engine(settings.postgresql_url, echo=False)
+def _create_schema(db_url: str) -> None:
+    sync_engine = create_engine(db_url, echo=False)
     try:
         with sync_engine.connect() as conn:
             Base.metadata.create_all(conn)
@@ -36,9 +32,9 @@ def _create_schema() -> None:
         sync_engine.dispose()
 
 
-async def init_db():
+async def init_db(url: str | None = None) -> None:
     configure_mappers()
-    await asyncio.to_thread(_create_schema)
+    await asyncio.to_thread(_create_schema, url or settings.postgresql_url)
 
 
 async def get_db():

@@ -5,7 +5,6 @@ import httpx
 from pydantic import BaseModel, ValidationError
 
 from src.config.errors import AppError, BadRequestError
-from src.config.settings import settings
 
 logger = logging.getLogger(__name__)
 
@@ -41,15 +40,15 @@ class ScrapedData(BaseModel):
 
 
 class CrwClient:
-    def __init__(self):
-        self._http = httpx.AsyncClient(base_url=settings.crw_base, timeout=30)
+    def __init__(self, client: httpx.AsyncClient) -> None:
+        self._client = client
 
     async def search(self, query: str, limit: int = 5) -> list[SearchHit]:
         if not query:
             raise BadRequestError("CRWC-01", "Missing search query")
 
         try:
-            r = await self._http.post("/v1/search", json={"query": query, "limit": limit})
+            r = await self._client.post("/v1/search", json={"query": query, "limit": limit})
             r.raise_for_status()
         except httpx.HTTPStatusError as exc:
             # request error or status 500
@@ -73,7 +72,7 @@ class CrwClient:
             formats = ['plainText']
 
         results = await asyncio.gather(*(
-            self._http.post("/v1/scrape",
+            self._client.post("/v1/scrape",
                             json={"url": url, "formats": formats},
                             headers={"Content-Type": "application/json"})
             for url in urls), return_exceptions=True)
@@ -94,7 +93,3 @@ class CrwClient:
                 scraped_data_list.append(parsed)
 
         return scraped_data_list if len(scraped_data_list) != 0 else None
-
-
-    async def aclose(self) -> None:
-        await self._http.aclose()

@@ -26,8 +26,23 @@ async def queue_images_for_transcriptions(
     psql_connection: DbDep,
     garage_client: GarageDep,
     user_id: UserDep) -> QueuedTranscriptionsResponse:
-    context_id = await transcriptions_service.queue_images_for_transcript_zip(upload, psql_connection, garage_client,
-                                                                              user_id)
+    context_id = await transcriptions_service.queue_images_from_zip(upload, psql_connection, garage_client,
+                                                                    user_id)
+    return QueuedTranscriptionsResponse(context_id=context_id)
+
+
+@router.post("/transcription-agent/transcribe/images",
+             response_model=QueuedTranscriptionsResponse,
+             status_code=status.HTTP_202_ACCEPTED,
+             summary="Queue loose image files for transcriptions.",
+)
+async def queue_image_files_for_transcriptions(
+    uploads: Annotated[list[UploadFile], File()],
+    psql_connection: DbDep,
+    garage_client: GarageDep,
+    user_id: UserDep) -> QueuedTranscriptionsResponse:
+    context_id = await transcriptions_service.queue_images_from_files(uploads, psql_connection, garage_client,
+                                                                      user_id)
     return QueuedTranscriptionsResponse(context_id=context_id)
 
 
