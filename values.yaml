@@ -24,8 +24,6 @@ config:
   environment: "default"
   maxLicqConcurrentTranscriptions: 1
   maxFifoConcurrentTranscriptions: 1
-  jwtAlgorithm: "HS256"
-  jwtExpirationMinutes: "1440"
   otelEndpoint: "http://alloy.monitoring.svc.cluster.local:4317"
   crwBase: "http://crw.crw.svc.cluster.local:3000"
   llmBaseUrl: "http://hyperqwen.vllm.svc.cluster.local:18020/v1"
@@ -38,6 +36,10 @@ config:
   enableUtilsRouter: "true"
   embeddingModelUrl: "http://tei-embed.tei.svc.cluster.local:8080"
   rerankerModelJinaUrl: "http://reranker.reranker.svc.cluster.local:8092"
+  keycloakBaseUrl: "https://keycloak.homelab.com"
+  keycloakInternalUrl: "http://keycloak-service.keycloak.svc.cluster.local:8080"
+  keycloakRealm: "homelab"
+  keycloakClientId: "swagger"
 
 database:
   host: "pgbouncer"   # "pgbouncer" (pooled) or "postgresql" (direct) — both ExternalNames exist

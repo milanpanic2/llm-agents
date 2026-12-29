@@ -2,7 +2,8 @@ from typing import Annotated
 
 import jwt
 from fastapi import Depends, HTTPException, Request
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.security import OAuth2PasswordBearer
+from jwt import PyJWKClient
 from pydantic_ai.models.openai import OpenAIChatModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -12,12 +13,20 @@ from src.config.settings import settings
 from src.database.connection import get_db
 from src.garage.async_garage_store import AsyncGarageStore
 
-bearer_scheme = HTTPBearer()
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl=settings.keycloak_token_url)
+jwks_client = PyJWKClient(settings.keycloak_jwks_url)
 
 
-async def get_user_id(credentials: Annotated[HTTPAuthorizationCredentials, Depends(bearer_scheme)]) -> str:
+async def get_user_id(token: Annotated[str, Depends(oauth2_scheme)]) -> str:
     try:
-        payload = jwt.decode(credentials.credentials, settings.jwt_secret, algorithms=[settings.jwt_algorithm])
+        signing_key = jwks_client.get_signing_key_from_jwt(token)
+        payload = jwt.decode(
+            token,
+            signing_key.key,
+            algorithms=["RS256"],
+            issuer=settings.keycloak_issuer,
+            options={"verify_aud": False}, # audience mapper needed for feature
+        )
     except jwt.ExpiredSignatureError:
         raise HTTPException(401, "Token expired") from None
     except jwt.InvalidTokenError:

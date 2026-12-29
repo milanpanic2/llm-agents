@@ -111,7 +111,11 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="LLM Agents Service", description="LLM agents service for running llm taskiq with custom built tools",
-    version="0.1.0", lifespan=lifespan
+    version="0.1.0", lifespan=lifespan,
+    swagger_ui_init_oauth={
+        "clientId": settings.keycloak_client_id,
+        "scopes": "openid",
+    },
 )
 
 

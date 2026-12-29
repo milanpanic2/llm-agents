@@ -36,11 +36,6 @@ spec:
             secretKeyRef:
               name: {{ .Values.database.secretName }}
               key: password
-        - name: JWT_SECRET
-          valueFrom:
-            secretKeyRef:
-              name: {{ .Values.database.secretName }}
-              key: password
         - name: GARAGE_SECRET_KEY
           valueFrom:
             secretKeyRef:

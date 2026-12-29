@@ -13,8 +13,6 @@ data:
   ENVIRONMENT: {{ .Values.config.environment | quote }}
   MAX_LICQ_CONCURRENT_TRANSCRIPTIONS: {{ .Values.config.maxLicqConcurrentTranscriptions | quote }}
   MAX_FIFO_CONCURRENT_TRANSCRIPTIONS: {{ .Values.config.maxFifoConcurrentTranscriptions | quote }}
-  JWT_ALGORITHM: {{ .Values.config.jwtAlgorithm | quote }}
-  JWT_EXPIRATION_MINUTES: {{ .Values.config.jwtExpirationMinutes | quote }}
   POSTGRESQL_HOST: {{ .Values.database.host | quote }}
   POSTGRESQL_PORT: {{ .Values.database.port | quote }}
   POSTGRESQL_DB_NAME: {{ .Values.database.name | quote }}
@@ -28,3 +26,7 @@ data:
   GARAGE_ENDPOINT: {{ .Values.config.garageEndpoint | quote }}
   EMBEDDING_MODEL_URL: {{ .Values.config.embeddingModelUrl | quote }}
   RERANKER_MODEL_URL: {{ .Values.config.rerankerModelJinaUrl | quote }}
+  KEYCLOAK_BASE_URL: {{ .Values.config.keycloakBaseUrl | quote }}
+  KEYCLOAK_INTERNAL_URL: {{ .Values.config.keycloakInternalUrl | quote }}
+  KEYCLOAK_REALM: {{ .Values.config.keycloakRealm | quote }}
+  KEYCLOAK_CLIENT_ID: {{ .Values.config.keycloakClientId | quote }}

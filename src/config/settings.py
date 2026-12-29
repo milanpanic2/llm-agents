@@ -17,9 +17,6 @@ class Settings(BaseSettings):
     postgresql_password: str = ""
     db_pool_size: int = 2
     db_max_overflow: int = 3
-    jwt_secret: str = ""
-    jwt_algorithm: str = "HS256"
-    jwt_expiration_minutes: int = 1440
     environment: str = "default"
     otel_endpoint: str = "http://localhost:4317"
     crw_base: str = "http://localhost:3000"
@@ -38,11 +35,28 @@ class Settings(BaseSettings):
     valkey_service_host: str = "http://localhost"
     valkey_service_port: int = 6379
 
-    garage_endpoint: str = "garage.garage.svc.cluster.local:3900"
+    garage_endpoint: str = "http://localhost:3900"
     garage_secret_key: str = "secretKey"
     garage_access_key: str = "accessKey"
     
     enable_utils_router: bool = False
+
+    keycloak_base_url: str = "http://localhost:8070"       # public: issuer + Swagger token URL
+    keycloak_internal_url: str = "http://localhost:8070"   # in-cluster: JWKS fetch only (no ingress hairpin)
+    keycloak_realm: str = "homelab"
+    keycloak_client_id: str = "swagger"
+
+    @property
+    def keycloak_issuer(self) -> str:
+        return f"{self.keycloak_base_url}/realms/{self.keycloak_realm}"
+
+    @property
+    def keycloak_jwks_url(self) -> str:
+        return f"{self.keycloak_internal_url}/realms/{self.keycloak_realm}/protocol/openid-connect/certs"
+
+    @property
+    def keycloak_token_url(self) -> str:
+        return f"{self.keycloak_issuer}/protocol/openid-connect/token"
 
 
     @property
