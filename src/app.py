@@ -53,8 +53,7 @@ async def lifespan(app: FastAPI):
         async_garage_store = await init_garage_store(settings.garage_endpoint,
                                                settings.garage_access_key,
                                                settings.garage_secret_key,
-                                               settings.max_fifo_concurrent_transcriptions +
-                                               settings.max_licq_concurrent_transcriptions + 8)
+                                               max_blocking_io)
         app.state.async_garage_store = async_garage_store
         stack.push_async_callback(async_garage_store.aclose)
         

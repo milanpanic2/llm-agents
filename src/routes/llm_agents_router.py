@@ -21,11 +21,10 @@ logger = logging.getLogger(__name__)
              status_code=status.HTTP_202_ACCEPTED,
              summary="Queue zip with images for transcriptions.",
 )
-async def queue_images_for_transcriptions(
-    upload: Annotated[UploadFile, File()],
-    psql_connection: DbDep,
-    garage_client: GarageDep,
-    user_id: UserDep) -> QueuedTranscriptionsResponse:
+async def queue_images_for_transcriptions(upload: Annotated[UploadFile, File()],
+                                          psql_connection: DbDep,
+                                          garage_client: GarageDep,
+                                          user_id: UserDep) -> QueuedTranscriptionsResponse:
     context_id = await transcriptions_service.queue_images_from_zip(upload, psql_connection, garage_client,
                                                                     user_id)
     return QueuedTranscriptionsResponse(context_id=context_id)
@@ -36,11 +35,10 @@ async def queue_images_for_transcriptions(
              status_code=status.HTTP_202_ACCEPTED,
              summary="Queue loose image files for transcriptions.",
 )
-async def queue_image_files_for_transcriptions(
-    uploads: Annotated[list[UploadFile], File()],
-    psql_connection: DbDep,
-    garage_client: GarageDep,
-    user_id: UserDep) -> QueuedTranscriptionsResponse:
+async def queue_image_files_for_transcriptions(uploads: Annotated[list[UploadFile], File()],
+                                               psql_connection: DbDep,
+                                               garage_client: GarageDep,
+                                               user_id: UserDep) -> QueuedTranscriptionsResponse:
     context_id = await transcriptions_service.queue_images_from_files(uploads, psql_connection, garage_client,
                                                                       user_id)
     return QueuedTranscriptionsResponse(context_id=context_id)
